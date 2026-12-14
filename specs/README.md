@@ -39,6 +39,32 @@ These are rules, not feature descriptions.
 | `guides/security.md` | Draft |
 | `guides/tooling.md` | Draft |
 
+## Reference code
+
+| Tier | Module | Proves |
+|---|---|---|
+| Basic | `src/modules/health/` | smallest full module: domain, usecase, repository, apiv1, tests |
+| Standard | `src/modules/project/` | CRUD, value object, policy, pagination, contract tests on memory + Postgres |
+| Standard | `src/modules/todo/` | entity rules (start/stop/done), shared step, calling another module (ADR 0006) |
+
+## Not proven in code yet
+
+These rules are written but have no reference code. Build them with care and update the specs:
+- Rich tier (`user`, `auth`): `usecases/` folder, `steps/`, jobs, cli, events
+- events, outbox, job queue, `worker` command
+- mailer, password hashing, refresh tokens, rate limiting
+- module templates (`just new-module`)
+
+## Known gaps in the reference code
+
+Small, deliberate shortcuts. Fix them before production use:
+- CORS is `CorsLayer::permissive()`; set allowed origins from config
+- 405 Method Not Allowed is not in the response envelope
+- request schemas don't use `deny_unknown_fields`; an empty PATCH still bumps `updated_at`
+- a client-sent `x-request-id` is used as-is (not length-checked)
+- `#[instrument]` on usecases records `request_id` but not the actor
+- a test that panics leaves its temporary Postgres database behind
+
 ## Open decisions
 
-None. All ADRs are Accepted. New questions become new ADRs.
+None. New questions become new ADRs.

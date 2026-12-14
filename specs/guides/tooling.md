@@ -2,28 +2,31 @@
 
 ## justfile
 
-```make
-run:      cargo run -- serve
-test:     cargo test
-lint:     cargo fmt --check && cargo clippy --all-targets -- -D warnings && ./scripts/check-layers.sh
-migrate:  cargo run -- migrate
-new-module name tier:  ./scripts/new-module.sh {{name}} {{tier}}
-```
+| Command | Does |
+|---|---|
+| `just db-up` / `just db-down` | local Postgres on `127.0.0.1:55488` (docker compose) |
+| `just migrate` | apply migrations (`app migrate`) |
+| `just run` | HTTP server (`app serve`) |
+| `just test` | all tests; Postgres tests skip |
+| `just test-db` | all tests including Postgres (`TEST_PSQL_URL`) |
+| `just lint` | fmt check, clippy `-D warnings`, layer check |
 
 ## Layer check
 
-```bash
-# scripts/check-layers.sh
-! grep -rnE 'use (axum|sea_orm)' src/modules/*/domain* src/modules/*/usecases* src/shared/domain \
-  || { echo "core must not import axum or sea-orm"; exit 1; }
-```
+`scripts/check-layers.sh` fails when:
+1. domain/usecases import axum, sea-orm, tower, `http` or `dbase`
+2. `shared` imports `modules`, `http` or `startup`
+3. `platform` imports any other part of the app
+4. a module uses another module's `repositories`, `services` or `apiv1`
+5. a source file has an inline `mod tests { }`
+6. `apiv1` uses its module's `repositories`, `services`, `dbase` or `sea_orm`
+7. `repositories` / `services` use their own module's `usecases`, or axum / `http`
 
 Run by `just lint` and CI. When the app becomes a workspace, crate dependencies enforce this instead.
 
 ## Module templates
 
-`templates/basic/`, `templates/standard/`, `templates/rich/` hold a module skeleton per tier.
-`just new-module invoice standard` copies one into `src/modules/invoice/` and renames it.
+Not built yet. Until then, copy the reference module of the tier (`guides/adding-a-module.md`).
 
 ## Project files
 

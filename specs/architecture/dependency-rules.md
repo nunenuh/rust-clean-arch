@@ -20,7 +20,7 @@ Usecases never call other usecases. Shared steps go in `usecases/steps/`.
 | `domain` | `std`, `uuid`, `chrono`, `thiserror`, other modules' public domain types | axum, sea-orm, serde_json, redis, any output |
 | `usecases` | own `domain`, `shared` traits | axum, sea-orm, schemas, DB models |
 | `repositories` | own `domain`, `src/dbase`, sea-orm, redis, ... | axum, usecases |
-| `services` | own `domain`, external crates | axum, usecases, repositories |
+| `services` | own `domain`, external crates; an ADR 0006 Calls between modules adapter may also call another module's public usecase | axum, own usecases, repositories |
 | inputs (`apiv1`, ...) | own `usecases` + `domain` types, axum / clap / ... | repositories, services, DB models |
 
 ## Between modules

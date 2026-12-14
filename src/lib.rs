@@ -1,0 +1,22 @@
+//! rust-clean-arch: reference app for the rules in `specs/`.
+
+pub mod dbase;
+pub mod http;
+pub mod modules;
+pub mod platform;
+pub mod shared;
+pub mod startup;
+
+use axum::Router;
+
+use crate::platform::Config;
+
+/// Build the whole HTTP app. Used by `main.rs` and by integration tests.
+pub async fn build_app(config: Config) -> anyhow::Result<Router> {
+    let deps = startup::deps(config).await?;
+    Ok(http::router::build(startup::build(&deps)))
+}
+
+/// Unit tests
+#[cfg(test)]
+mod tests;

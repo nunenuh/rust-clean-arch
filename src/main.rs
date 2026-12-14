@@ -1,0 +1,48 @@
+use anyhow::Context;
+use app::platform::{self, Config};
+use clap::{Parser, Subcommand};
+use migration::MigratorTrait;
+use secrecy::ExposeSecret;
+
+#[derive(Parser)]
+#[command(name = "app", about = "rust-clean-arch reference app")]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Run the HTTP server.
+    Serve,
+    /// Apply pending database migrations.
+    Migrate,
+}
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let cli = Cli::parse();
+    let config = Config::load().context("load config")?;
+    platform::telemetry::init(&config.log);
+
+    match cli.command {
+        Command::Serve => serve(config).await,
+        Command::Migrate => migrate(&config).await,
+    }
+}
+
+async fn serve(config: Config) -> anyhow::Result<()> {
+    let addr = format!("{}:{}", config.http.host, config.http.port);
+    let app = app::build_app(config).await?;
+    let listener = tokio::net::TcpListener::bind(&addr).await.with_context(|| format!("bind {addr}"))?;
+    tracing::info!(%addr, "listening");
+    axum::serve(listener, app).with_graceful_shutdown(platform::shutdown::signal()).await?;
+    Ok(())
+}
+
+async fn migrate(config: &Config) -> anyhow::Result<()> {
+    let db = app::dbase::psql::connect(config.psql_url.expose_secret()).await.context("connect to Postgres")?;
+    migration::psql::Migrator::up(&db, None).await.context("run migrations")?;
+    tracing::info!("migrations applied");
+    Ok(())
+}

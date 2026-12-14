@@ -1,0 +1,81 @@
+//! Spawns the real app on a fresh, migrated database. Needs `TEST_PSQL_URL`; tests skip without it.
+
+#![allow(dead_code)]
+
+use std::collections::HashMap;
+
+use app::platform::Config;
+use app::shared::domain::Role;
+use app::shared::services::JwtHs256;
+use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
+use chrono::{Duration, Utc};
+use http_body_util::BodyExt;
+use migration::MigratorTrait;
+use sea_orm::{ConnectionTrait, Database};
+use secrecy::SecretString;
+use serde_json::Value;
+use tower::ServiceExt;
+use uuid::Uuid;
+
+const JWT_SECRET: &str = "integration-test-key-0123456789abcdefgh";
+
+pub struct TestApp {
+    router: Router,
+    admin_url: String,
+    db_name: String,
+}
+
+impl TestApp {
+    pub async fn spawn() -> Option<Self> {
+        let Ok(base) = std::env::var("TEST_PSQL_URL") else {
+            eprintln!("skipped: set TEST_PSQL_URL to run integration tests");
+            return None;
+        };
+        let db_name = format!("it_{}", Uuid::now_v7().simple());
+        let admin = Database::connect(&base).await.expect("connect TEST_PSQL_URL");
+        admin.execute_unprepared(&format!("CREATE DATABASE {db_name}")).await.unwrap();
+        let url = format!("{}/{db_name}", base.rsplit_once('/').unwrap().0);
+        let db = Database::connect(&url).await.unwrap();
+        migration::psql::Migrator::up(&db, None).await.unwrap();
+        db.close().await.unwrap();
+
+        let env: HashMap<String, String> = [("PSQL_URL", url.as_str()), ("JWT__SECRET", JWT_SECRET)]
+            .iter()
+            .map(|(k, v)| ((*k).into(), (*v).into()))
+            .collect();
+        let config = Config::from_source(config::Environment::default().separator("__").source(Some(env))).unwrap();
+        let router = app::build_app(config).await.unwrap();
+        Some(Self { router, admin_url: base, db_name })
+    }
+
+    /// A valid access token for a new member user.
+    pub fn token_for_new_user(&self) -> String {
+        let jwt = JwtHs256::new(&SecretString::from(JWT_SECRET)).unwrap();
+        jwt.issue(Uuid::now_v7(), Role::Member, Utc::now(), Duration::minutes(15)).unwrap()
+    }
+
+    pub async fn call(&self, method: &str, uri: &str, token: Option<&str>, body: Option<Value>) -> (StatusCode, Value) {
+        let mut req = Request::builder().method(method).uri(uri);
+        if let Some(t) = token {
+            req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
+        }
+        let req = match body {
+            Some(b) => req.header(header::CONTENT_TYPE, "application/json").body(Body::from(b.to_string())),
+            None => req.body(Body::empty()),
+        }
+        .unwrap();
+        let res = self.router.clone().oneshot(req).await.unwrap();
+        let status = res.status();
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        let json = if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap() };
+        (status, json)
+    }
+
+    pub async fn cleanup(self) {
+        drop(self.router);
+        let admin = Database::connect(&self.admin_url).await.unwrap();
+        let _ = admin.execute_unprepared(&format!("DROP DATABASE IF EXISTS {} WITH (FORCE)", self.db_name)).await;
+    }
+}

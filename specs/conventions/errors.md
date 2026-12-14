@@ -4,6 +4,7 @@
 
 - One `thiserror` enum per module in `domain/errors.rs`: `UserError`, `TodoError`.
 - Variants describe **business meaning**, never HTTP: `NotFound`, `EmailTaken`, `AlreadyDone`.
+- A `Conflict` variant (409 `<MODULE>_CONFLICT`) when the module has editable entities: someone saved first (see `specs/data/dbase.md`, Concurrent edits).
 - One `Unavailable` (or `Internal`) variant for "infrastructure failed". Repositories map SeaORM/Redis errors to it.
 
 ```rust
@@ -38,7 +39,7 @@ impl From<UserError> for ApiError {
 
 - Format: `<MODULE>_<WHAT>` in SCREAMING_SNAKE_CASE: `USER_NOT_FOUND`, `TODO_ALREADY_DONE`.
 - Codes are part of the API contract. Never rename one; add a new one.
-- Generic codes from `http/`: `VALIDATION_FAILED` (422), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `RATE_LIMITED` (429), `INTERNAL` (500).
+- Generic codes from `http/`: `VALIDATION_FAILED` (422), `BAD_REQUEST` (400, bad JSON syntax, path or query), `UNSUPPORTED_MEDIA_TYPE` (415), `NOT_FOUND` (404), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `RATE_LIMITED` (429), `INTERNAL` (500).
 
 ## Rules
 

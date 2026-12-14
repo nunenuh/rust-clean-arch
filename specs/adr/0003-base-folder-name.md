@@ -15,7 +15,7 @@ No single base folder. Its contents are split by purpose:
 - `platform/`: config, telemetry, shutdown (the bottom layer)
 - `startup.rs`: builds `AppState` (the top layer)
 - `http/`: error mapping, envelope, extractors, middleware
-- auth JWT and hashing: `modules/auth/services/`
+- JWT verify/issue: `shared/services/jwt_hs256.rs` (every module needs verify); password hashing: `modules/auth` or `modules/user` services
 
 ## Consequences
 - Bottom (`platform`) and top (`startup`) are not mixed in one folder.
