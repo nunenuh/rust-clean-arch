@@ -38,6 +38,7 @@ These are rules, not feature descriptions.
 | `guides/testing.md` | Draft |
 | `guides/security.md` | Draft |
 | `guides/tooling.md` | Draft |
+| `guides/deploy.md` | Draft |
 
 ## Reference code
 
@@ -53,7 +54,7 @@ These rules are written but have no reference code. Build them with care and upd
 - Rich tier (`user`, `auth`): `usecases/` folder, `steps/`, jobs, cli, events
 - events, outbox, job queue, `worker` command
 - mailer, password hashing, refresh tokens, rate limiting
-- module templates (`just new-module`)
+- module templates (`make new-module`)
 
 ## Known gaps in the reference code
 

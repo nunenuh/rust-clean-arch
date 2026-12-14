@@ -1,15 +1,19 @@
 # Tooling
 
-## justfile
+## Makefile
+
+`make` is on every machine, so tasks live in a `Makefile` (`make help` lists them).
 
 | Command | Does |
 |---|---|
-| `just db-up` / `just db-down` | local Postgres on `127.0.0.1:55488` (docker compose) |
-| `just migrate` | apply migrations (`app migrate`) |
-| `just run` | HTTP server (`app serve`) |
-| `just test` | all tests; Postgres tests skip |
-| `just test-db` | all tests including Postgres (`TEST_PSQL_URL`) |
-| `just lint` | fmt check, clippy `-D warnings`, layer check |
+| `make db-up` / `make db-down` | local Postgres on `127.0.0.1:55488` (docker compose) |
+| `make migrate` | apply migrations from source (`app migrate`) |
+| `make run` | HTTP server from source (`app serve`) |
+| `make test` | all tests; Postgres tests skip |
+| `make test-db` | all tests including Postgres (`TEST_PSQL_URL`) |
+| `make lint` | fmt check, clippy `-D warnings`, layer check |
+| `make docker-build` | build the production image |
+| `make up` / `make down` | Postgres + migrate + app in Docker (`guides/deploy.md`) |
 
 ## Layer check
 
@@ -22,7 +26,7 @@
 6. `apiv1` uses its module's `repositories`, `services`, `dbase` or `sea_orm`
 7. `repositories` / `services` use their own module's `usecases`, or axum / `http`
 
-Run by `just lint` and CI. When the app becomes a workspace, crate dependencies enforce this instead.
+Run by `make lint` and CI. When the app becomes a workspace, crate dependencies enforce this instead.
 
 ## Module templates
 
@@ -32,8 +36,10 @@ Not built yet. Until then, copy the reference module of the tier (`guides/adding
 
 | File | Holds |
 |---|---|
-| `docker-compose.yml` | Postgres, Redis |
+| `Makefile` | tasks (above) |
+| `Dockerfile`, `.dockerignore` | production image (`guides/deploy.md`) |
+| `docker-compose.yml` | Postgres for dev/tests; `app` profile runs the image |
 | `.env.example` | every config key, no real secrets |
 | `rustfmt.toml`, `clippy.toml` | style and lints |
 | `Cargo.toml` | edition 2024, `rust-version` set, workspace `.` + `migration` |
-| `.github/workflows/ci.yml` | `just lint` + `just test` with a Postgres service |
+| `.github/workflows/ci.yml` | `make lint` + `make test-db` with a Postgres service, and a Docker build |
