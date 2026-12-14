@@ -25,16 +25,20 @@ modules/tag/
 ```
 
 Usecases exist even when thin. They are where rules go later.
-Input-only modules (`health`) have just `apiv1/`.
+Reference: `src/modules/health/`.
 
 ## Standard
 
 ```
 modules/todo/
-  mod.rs  domain.rs  usecases.rs  services.rs
-  repositories/  todo_psql.rs  todo_redis.rs
-  apiv1/  handler.rs  schemas.rs
-  tests/  mod.rs  fakes.rs  repositories/ (todo_memory.rs, todo_contract.rs)  usecases/
+  mod.rs  domain.rs  usecases.rs  repositories.rs  services.rs
+  apiv1/  mod.rs  handler.rs  schemas.rs  errors.rs
+  tests/  mod.rs  fakes.rs  domain/  usecases/  repositories/ (todo_memory.rs, todo_contract.rs)
+```
+
+Reference: `src/modules/project/` and `src/modules/todo/`.
+
+```
 ```
 
 ## Rich

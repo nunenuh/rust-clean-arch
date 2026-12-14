@@ -38,18 +38,39 @@ pub trait UserRepository: Send + Sync {
 ## Deps: what startup gives each module
 
 ```rust
-// src/startup.rs
+// src/shared/deps.rs  (in shared/, so modules never import startup.rs)
+#[derive(Clone)]
 pub struct Deps {
     pub config: Arc<Config>,
     pub psql: DatabaseConnection,
-    pub redis: Option<RedisPool>,
     pub clock: Arc<dyn Clock>,
-    pub mailer: Arc<dyn Mailer>,
+    pub token_verifier: Arc<dyn TokenVerifier>,
 }
-
-// modules/user/mod.rs
-pub fn build(deps: &Deps) -> UserState { ... }
 ```
+
+Add a field only when a second module needs it (e.g. a mailer when `user` and `auth` both send email).
+
+## build and build_with
+
+Every module's `mod.rs` has:
+
+```rust
+pub fn build(deps: &Deps) -> ProjectState { /* real backends */ build_with(repo, deps.clock.clone()) }
+
+// A module that calls another module's usecase (ADR 0006 Calls between modules) also takes
+// that module's built state, so startup.rs builds them in order:
+pub fn build(deps: &Deps, project: &ProjectState) -> TodoState { ... }
+
+/// Same as `build`, with outputs chosen by the caller (tests pass in-memory repositories and fakes).
+pub(crate) fn build_with(todos: Arc<dyn TodoRepository>, ..., clock: Arc<dyn Clock>) -> TodoState { ... }
+```
+
+Usecase tests build the whole module state with `build_with`, so they test exactly what production wires.
+
+## Shared steps in Standard modules
+
+A step used by several usecases is a private `async fn` at the top of `usecases.rs`
+(example: `load_accessible` in `modules/todo/usecases.rs`). In Rich modules it moves to `usecases/steps/`.
 
 ## IDs and time
 

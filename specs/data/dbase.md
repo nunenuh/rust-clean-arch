@@ -45,13 +45,29 @@ SeaORM calls its table types "entities". In this repo:
 | SeaORM models never leave repositories | the domain must not depend on SeaORM |
 | Repositories convert `user::Model ↔ User` | whoever is further out converts |
 | Models hold no business logic | rules live in the domain |
-| Models are generated from the DB (`sea-orm-cli generate entity`), then committed | schema stays the source of truth |
+| Models are generated with `sea-orm-cli generate entity` when available, or written by hand in exactly that style | schema stays the source of truth |
 | One folder per database; same short name everywhere (`psql`, `mysql`, `redis`) | `dbase/psql/` ↔ `user_psql.rs` ↔ `migration/src/psql/` |
 | Only repositories (and startup) import `dbase` | core never sees rows |
 | `dbase` never imports `modules/` | one-way dependency |
+| `from_row` returns `Result`: a stored row that breaks a domain rule is logged and becomes `Unavailable`, never patched with a placeholder | a placeholder would be saved back later |
+| Tables a user edits have `version integer not null default 1`; see "Concurrent edits" below | no lost updates |
+| Map database constraint errors to domain errors (`e.sql_err()`: foreign key → `ProjectNotFound`, unique → `EmailTaken`) | races between check and write are not 500s |
 | Each database has its own config entry (`PSQL_URL`, `MYSQL_URL`) | startup connects only what is configured |
 
 S3 and file storage are not databases: their repositories set up their own clients from config.
+
+## Concurrent edits (optimistic lock)
+
+Two requests that read the same row and both save would silently overwrite each other
+(two `start`s on one todo would both win). So every editable entity carries `version`:
+
+- The entity holds the version it was **read** at (1 on create). Domain methods never touch it.
+- `update(&entity) -> Result<Entity, Error>` writes `version = version + 1 WHERE id = ? AND version = ?`
+  and returns the saved entity with the new version. The usecase returns that.
+- Zero rows changed: the row is missing (`NotFound`) or someone saved first (`Conflict`, HTTP 409 `<MODULE>_CONFLICT`).
+- The in-memory test repository does the same; the contract test has a stale-write case.
+
+Reference: `modules/todo/repositories.rs`.
 
 ## Repositories with SeaORM
 

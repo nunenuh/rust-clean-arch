@@ -5,7 +5,7 @@ Follows tokio's layout: unit tests live in a `tests/` folder inside `src`, integ
 | Level | Where | Tests |
 |---|---|---|
 | **Unit** | `tests/` folder inside each **unit** | domain, usecases with fakes, services, repository contract on the in-memory backend, root code (config, http, dbase) |
-| **Integration** | repo-root `tests/` | full HTTP flows; repository contract on real backends (Postgres, Redis) |
+| **Integration** | repo-root `tests/` | full HTTP flows through the real app and Postgres |
 
 A **unit** is any folder that owns tests: each module, each submodule of a Bounded module, and each root folder (`platform`, `http`, `dbase`, `shared`, `worker`, ...). Code directly in `src/` (`main.rs`, `lib.rs`, `startup.rs`) is tested in `src/tests/`.
 
@@ -50,9 +50,13 @@ Put them in `shared/tests/fakes.rs` as `pub(crate)`. Other units' tests import t
 
 ## Contract tests
 
-One test suite per repository trait, written once, run against every backend.
-- In the unit's `tests/`: against the in-memory backend (fast, no DB).
-- In repo-root `tests/`: against real Postgres/Redis (a test database, migrated before the run).
+One test suite per repository trait, written once, run against every backend, all inside the unit's `tests/repositories/`:
+- the in-memory backend: always
+- Postgres: only when `TEST_PSQL_URL` is set (`just test-db`). Each test gets a fresh, migrated database (`dbase/tests/test_db.rs`).
+
+Repo-root `tests/` can't run it: it is a separate crate and can't see `#[cfg(test)]` code.
+
+Tests that need Postgres print `skipped: set TEST_PSQL_URL ...` instead of failing when it is not set.
 
 ## Integration tests
 

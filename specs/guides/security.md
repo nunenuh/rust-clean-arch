@@ -7,6 +7,7 @@ For every handler and usecase:
 - [ ] Rate limiting (`tower_governor`) on `/auth/*` and `/users/register`
 - [ ] 500 errors return no details (`ApiError::internal`)
 - [ ] Secrets are `SecretString`; never logged
+- [ ] `JWT__SECRET` is 32+ random bytes; the app refuses shorter secrets and the `change-me` placeholder
 - [ ] Tokens and reset links stored hashed
 - [ ] Response schemas contain no secret fields
 - [ ] SeaORM query builder only; no raw SQL built from strings

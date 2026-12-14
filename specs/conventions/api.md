@@ -16,7 +16,7 @@ A breaking change adds `apiv2/` in the module and mounts `/api/v2/...`. `apiv1` 
 ## OpenAPI
 
 - utoipa. Each module's `apiv1` exposes an `ApiDoc`; `http/openapi.rs` merges them.
-- Swagger UI at `/docs`.
+- The merged spec is served at `/openapi.json`. A Swagger UI page can be added later.
 
 ```rust
 #[derive(OpenApi)]
@@ -31,5 +31,6 @@ pub struct UserApiDoc;
 | Access token | JWT, 15 minutes, sent as `Authorization: Bearer` |
 | Refresh token | random, stored **hashed** in the DB, replaced on every use |
 | Endpoints | `POST /api/v1/auth/login`, `/auth/refresh`, `/auth/logout` |
-| Checking the token | `http/extractors/current_user.rs` → `Ctx` |
+| Checking the token | `http/extractors/current_user.rs` → `Ctx`, through the shared `TokenVerifier` trait |
+| Issuing tokens | the `auth` module, with `shared/services/jwt_hs256.rs` |
 | Permissions | in the usecase, through domain policies |

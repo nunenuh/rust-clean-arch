@@ -37,9 +37,9 @@ Kept flat on purpose: no `infra/` folder. Modules' repositories and services are
 
 ```
 shared/
-├── domain/          # ctx.rs (Ctx, Actor), pagination.rs, events.rs, jobs.rs, traits.rs (Clock, Mailer, UnitOfWork)
-├── repositories/    # outbox_psql.rs, jobs_psql.rs
-├── services/        # clock_system.rs, mailer_smtp.rs
+├── deps.rs          # Deps: what startup gives every module's build()
+├── domain/          # ctx.rs (Ctx, Actor, Role), auth.rs (TokenVerifier), clock.rs, pagination.rs
+├── services/        # clock_system.rs, jwt_hs256.rs (verify for everyone, issue for auth)
 └── tests/
 ```
 
@@ -50,11 +50,12 @@ A shared thing that gains business rules or needs an input becomes its own modul
 
 ```
 http/
-├── router.rs        # mounts /api/v1/<module> from each module's router(), adds middleware, /docs
+├── router.rs        # mounts /api/v1/<module> from each module's router(), middleware, /openapi.json
+├── serde.rs         # double_option for PATCH bodies
 ├── error.rs         # common error body + codes
 ├── response.rs      # Envelope<T>, ListEnvelope<T>
-├── extractors/      # current_user.rs (JWT → Ctx), ctx.rs, json.rs (validated JSON)
-├── middleware/      # request_id.rs, trace.rs, cors.rs, rate_limit.rs
+├── extractors/      # current_user.rs (CurrentUser, PublicCtx), json.rs (ValidatedJson), parts.rs (Path, Query)
+├── middleware/      # request_id.rs, trace.rs  (rate_limit.rs added with auth)
 ├── openapi.rs
 └── tests/
 ```
@@ -64,18 +65,33 @@ http/
 ## startup.rs
 
 ```rust
-pub async fn build(config: &Config) -> Result<AppState> {
-    let deps = Deps::connect(config).await?;   // pools, clock, mailer, event bus
-    Ok(AppState {
-        health: modules::health::build(&deps),
-        todo:   modules::todo::build(&deps),
-        user:   modules::user::build(&deps),
-    })
+#[derive(Clone, FromRef)]          // axum: handlers take only their part, e.g. State<TodoState>
+pub struct AppState {
+    pub health: health::HealthState,
+    pub project: project::ProjectState,
+    pub todo: todo::TodoState,
+    pub token_verifier: Arc<dyn TokenVerifier>,
+}
+
+pub async fn deps(config: Config) -> anyhow::Result<Deps> { /* connect Postgres, clock, JWT */ }
+
+pub fn build(deps: &Deps) -> AppState {
+    let project = project::build(deps);
+    AppState {
+        health: health::build(deps),
+        todo: todo::build(deps, &project),      // todo needs project's public GetProject
+        project,
+        token_verifier: deps.token_verifier.clone(),
+    }
 }
 ```
 
-Each module's `build()` (in its `mod.rs`) creates its repositories → services → usecases.
-The backend (psql or memory) is picked from `deps`/config. `serve`, `worker` and CLI commands all use the same `AppState`.
+Module routers never import `AppState`. They are generic over the state:
+
+```rust
+pub fn router<S>() -> Router<S>
+where TodoState: FromRef<S>, Arc<dyn TokenVerifier>: FromRef<S>, S: Clone + Send + Sync + 'static
+```
 
 ## Who may import whom
 

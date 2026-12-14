@@ -8,3 +8,21 @@ Before writing or changing code:
 3. Pick the module's tier from `specs/architecture/tiers.md`. Start at the lowest tier that fits.
 4. If a change breaks an Accepted ADR in `specs/adr/`, write a new ADR first. Never change the rule silently.
 5. Spec changes go in the same commit as the code they describe.
+
+## Reference code
+
+Copy the shape of the reference module for the tier you build:
+- Basic: `src/modules/health/`
+- Standard: `src/modules/project/`, `src/modules/todo/`
+
+`specs/README.md` lists what is not proven in code yet.
+
+## Commands
+
+cargo lives in `~/.cargo/bin`. `just` is optional; the recipes in `justfile` are plain cargo commands.
+
+- `just db-up`: Postgres on 127.0.0.1:55488
+- `just test-db`: all tests, including Postgres
+- `just lint`: fmt, clippy `-D warnings`, `scripts/check-layers.sh`
+
+Done means `just lint` and `just test-db` both pass.

@@ -19,9 +19,11 @@
 | **Schema** | Request/response struct of an HTTP input. Lives in `apiv1/schemas`. A DTO for HTTP. |
 | **DTO** | General term for a struct that only carries data across a boundary. In this repo HTTP DTOs are called *schemas*. |
 | **DB model** | SeaORM table type (`user::Model`, `ActiveModel`). SeaORM calls it an "entity"; we don't. Lives in `src/dbase/<db>/models/`. Only repositories use it. |
-| **Actor** | Who is calling: `User`, `Agent` or `System`. |
+| **Actor** | Who is calling: `User`, `Agent`, `System` or `Anonymous` (`src/shared/domain/ctx.rs`). |
+| **Role** | App-wide role (`Member`, `Admin`) in `shared/domain`, because every module's policies read it. |
+| **TokenVerifier** | Shared trait that turns an access token into an `Actor`. Implemented by `shared/services/jwt_hs256.rs`. |
 | **Ctx** | Context passed first to every usecase: actor + request id. (ADR 0007 Usecase context.) |
-| **Deps** | Struct from `startup.rs` passed to each module's `build()`: config, DB connections, clock, mailer. |
+| **Deps** | Struct in `src/shared/deps.rs`, filled by `startup.rs` and passed to each module's `build()`: config, DB connection, clock, token verifier. Lives in `shared/` so modules never import startup. |
 | **ApiError** | HTTP error body + status, in `http/error.rs`. Each module converts its own error enum into it. |
 | **Error code** | Stable machine-readable code `<MODULE>_<WHAT>`, e.g. `USER_EMAIL_TAKEN`. |
 | **Clock** | Trait that gives "now". Tests use `FixedClock`. |

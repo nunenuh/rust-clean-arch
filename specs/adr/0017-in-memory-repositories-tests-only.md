@@ -9,4 +9,4 @@ In-memory repositories exist only for tests. They live in the unit's `tests/` fo
 
 ## Consequences
 - Source folders hold only real backends.
-- The contract suite still runs on the memory backend in unit tests and on real backends in integration tests.
+- The contract suite runs on the memory backend and on Postgres, both inside the unit's `tests/` (Postgres only with `TEST_PSQL_URL`). Repo-root `tests/` is a separate crate and can't see `#[cfg(test)]` code.

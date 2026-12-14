@@ -66,7 +66,7 @@ modules/user/
 ├── config.rs
 ├── domain/
 │   ├── entity.rs                # User, NewUser, UserPatch
-│   ├── values/                  # email.rs, username.rs, password.rs, role.rs
+│   ├── values/                  # email.rs, username.rs, password.rs  (Role is in shared/domain)
 │   ├── status.rs                # UserStatus + allowed transitions
 │   ├── tokens.rs
 │   ├── policies.rs              # can_suspend, can_change_role
