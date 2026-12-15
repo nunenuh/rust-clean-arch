@@ -29,6 +29,7 @@ pub struct TestApp {
     config: Config,
     admin_url: String,
     db_name: String,
+    dropped: bool,
 }
 
 impl TestApp {
@@ -61,7 +62,7 @@ impl TestApp {
             .await
             .unwrap()
             .layer(Extension(ConnectInfo(SocketAddr::from(([10, 0, 0, 1], 4000)))));
-        Some(Self { router, config, admin_url: base, db_name })
+        Some(Self { router, config, admin_url: base, db_name, dropped: false })
     }
 
     /// A valid access token for a new member user.
@@ -106,6 +107,11 @@ impl TestApp {
         total
     }
 
+    /// Send a hand-built request; for checks on headers.
+    pub async fn send(&self, req: Request<Body>) -> axum::response::Response {
+        self.router.clone().oneshot(req).await.unwrap()
+    }
+
     pub async fn call(&self, method: &str, uri: &str, token: Option<&str>, body: Option<Value>) -> (StatusCode, Value) {
         let mut req = Request::builder().method(method).uri(uri);
         if let Some(t) = token {
@@ -123,9 +129,33 @@ impl TestApp {
         (status, json)
     }
 
-    pub async fn cleanup(self) {
-        drop(self.router);
+    pub async fn cleanup(mut self) {
         let admin = Database::connect(&self.admin_url).await.unwrap();
-        let _ = admin.execute_unprepared(&format!("DROP DATABASE IF EXISTS {} WITH (FORCE)", self.db_name)).await;
+        let _ = admin.execute_unprepared(&drop_sql(&self.db_name)).await;
+        self.dropped = true;
     }
+}
+
+impl Drop for TestApp {
+    /// Runs when a test panics before `cleanup`. `Drop` can't await, so the database is dropped
+    /// from a short-lived thread with its own runtime.
+    fn drop(&mut self) {
+        if self.dropped {
+            return;
+        }
+        let (base, sql) = (self.admin_url.clone(), drop_sql(&self.db_name));
+        let _ = std::thread::spawn(move || {
+            let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return };
+            rt.block_on(async {
+                if let Ok(admin) = Database::connect(&base).await {
+                    let _ = admin.execute_unprepared(&sql).await;
+                }
+            });
+        })
+        .join();
+    }
+}
+
+fn drop_sql(name: &str) -> String {
+    format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)")
 }

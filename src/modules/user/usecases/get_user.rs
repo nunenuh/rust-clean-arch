@@ -14,7 +14,7 @@ impl GetUser {
         Self { users }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, id: UserId) -> Result<User, UserError> {
         if ctx.user_id() != Some(id.0) {
             can_manage_users(ctx).map_err(|_| UserError::NotFound)?;

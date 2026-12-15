@@ -54,7 +54,7 @@ impl Login {
         Self { users, tokens, access, secrets, clock, rules }
     }
 
-    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, input: LoginInput) -> Result<Session, AuthError> {
         // 2. check
         let account = self.users.check_password(ctx, &input.email, &input.password).await?;
@@ -96,7 +96,7 @@ impl Refresh {
 
     /// Spends the presented token and returns the next one. Presenting a spent token again
     /// means it leaked: the whole family is revoked, so the thief and the owner both log in again.
-    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, input: RefreshInput) -> Result<Session, AuthError> {
         // 2. load: the token, and the account as stored now (its role may have changed)
         let old =
@@ -147,7 +147,7 @@ impl Logout {
 
     /// Ends the session the refresh token belongs to. Unknown tokens succeed too (nothing to end).
     /// The access token stays valid until it expires (`JWT__ACCESS_TTL_MINUTES`).
-    #[tracing::instrument(skip(self, refresh_token), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, refresh_token), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, refresh_token: &str) -> Result<(), AuthError> {
         // 2. load
         let Some(token) = self.tokens.find_by_hash(&self.secrets.hash(refresh_token)).await? else {
@@ -174,7 +174,7 @@ impl PurgeDeadTokens {
         Self { tokens, clock }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx) -> Result<u64, AuthError> {
         if !ctx.is_admin() {
             return Err(AuthError::InvalidToken); // only the app (System) purges

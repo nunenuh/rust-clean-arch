@@ -12,7 +12,7 @@ impl CheckHealth {
         Self { db }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx) -> HealthReport {
         let database = if self.db.ping().await { Status::Up } else { Status::Down };
         HealthReport { database }

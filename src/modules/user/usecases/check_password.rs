@@ -26,7 +26,7 @@ impl CheckPassword {
         Self { users, hasher, decoy: OnceCell::new() }
     }
 
-    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, input: CheckPasswordInput) -> Result<User, UserError> {
         // 2. load
         let user = match Email::parse(&input.email) {

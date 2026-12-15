@@ -22,7 +22,7 @@ impl CreateProject {
         Self { projects, clock }
     }
 
-    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, input: CreateProjectInput) -> Result<Project, ProjectError> {
         // 1. validate
         let name = ProjectName::parse(&input.name)?;
@@ -48,7 +48,7 @@ impl GetProject {
     }
 
     /// Also used by other modules (through their own lookup trait) to check access.
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, id: ProjectId) -> Result<Project, ProjectError> {
         let project = self.projects.get(id).await?.ok_or(ProjectError::NotFound)?;
         can_access(ctx, &project)?;
@@ -68,7 +68,7 @@ impl ListProjects {
     }
 
     /// The caller's own projects.
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, page: PageRequest) -> Result<Page<Project>, ProjectError> {
         let owner_id = ctx.user_id().ok_or(ProjectError::NotAllowed)?;
         self.projects.list_by_owner(owner_id, page).await
@@ -93,7 +93,7 @@ impl UpdateProject {
         Self { projects, clock }
     }
 
-    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, input: UpdateProjectInput) -> Result<Project, ProjectError> {
         // 1. validate
         let patch = ProjectPatch {
@@ -104,7 +104,9 @@ impl UpdateProject {
         let mut project = self.projects.get(input.id).await?.ok_or(ProjectError::NotFound)?;
         // 3. decide
         can_access(ctx, &project)?;
-        project.apply(patch, self.clock.now());
+        if !project.apply(patch, self.clock.now()) {
+            return Ok(project); // nothing to change: no write, no new version
+        }
         // 5. write
         self.projects.update(&project).await
     }
@@ -122,7 +124,7 @@ impl DeleteProject {
     }
 
     /// Deletes the project and (by foreign key) its todos.
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, id: ProjectId) -> Result<(), ProjectError> {
         let project = self.projects.get(id).await?.ok_or(ProjectError::NotFound)?;
         can_access(ctx, &project)?;
@@ -144,7 +146,7 @@ impl CreateInbox {
         Self { projects, clock }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, owner_id: Uuid) -> Result<(), ProjectError> {
         if !ctx.is_admin() {
             return Err(ProjectError::NotAllowed); // the app (System) runs this, never a user

@@ -17,7 +17,7 @@ impl SendWelcomeEmail {
         Self { users, mailer }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, id: UserId) -> Result<(), UserError> {
         can_manage_users(ctx)?;
         let Some(user) = self.users.get(id).await? else { return Ok(()) };

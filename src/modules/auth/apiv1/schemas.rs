@@ -6,6 +6,7 @@ use crate::modules::auth::domain::Session;
 use crate::modules::auth::usecases::LoginInput;
 
 #[derive(Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct LoginReq {
     #[validate(length(min = 1, max = 254))]
     pub email: String,
@@ -21,6 +22,7 @@ impl From<LoginReq> for LoginInput {
 }
 
 #[derive(Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct RefreshReq {
     #[validate(length(min = 1, max = 128))]
     pub refresh_token: String,

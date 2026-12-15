@@ -68,14 +68,20 @@ impl Project {
         Self { id: ProjectId::generate(), owner_id, name, description, created_at: now, updated_at: now, version: 1 }
     }
 
-    pub fn apply(&mut self, patch: ProjectPatch, now: DateTime<Utc>) {
+    /// Returns whether anything changed; `updated_at` moves only then.
+    pub fn apply(&mut self, patch: ProjectPatch, now: DateTime<Utc>) -> bool {
+        let before = (self.name.clone(), self.description.clone());
         if let Some(name) = patch.name {
             self.name = name;
         }
         if let Some(description) = patch.description {
             self.description = description;
         }
-        self.updated_at = now;
+        let changed = (&self.name, &self.description) != (&before.0, &before.1);
+        if changed {
+            self.updated_at = now;
+        }
+        changed
     }
 }
 

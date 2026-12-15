@@ -21,7 +21,7 @@ impl CreateAdmin {
         Self { users, hasher, clock }
     }
 
-    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, input: CreateAdminInput) -> Result<User, UserError> {
         can_manage_users(ctx)?;
         add_user(&*self.users, &*self.hasher, &*self.clock, &input.email, &input.password, Role::Admin).await

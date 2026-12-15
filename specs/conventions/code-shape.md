@@ -101,6 +101,10 @@ pub struct RegisterReq {
 ```
 
 Handlers take `ValidatedJson<T>` (`http/extractors/json.rs`), which returns a uniform 422.
+Request schemas carry `#[serde(deny_unknown_fields)]`: a misspelt or extra field is an error, not silently ignored.
+
+A PATCH that changes nothing (`{}`, or the same values) writes nothing: `apply` returns whether anything
+changed, and the usecase returns the entity as it is. `updated_at` and `version` stay.
 
 ## anyhow vs typed errors
 
@@ -114,11 +118,11 @@ Handlers take `ValidatedJson<T>` (`http/extractors/json.rs`), which returns a un
 ```rust
 pub jwt_secret: SecretString,                       // secrecy: cannot be printed by accident
 
-#[instrument(skip(self, input), fields(actor = ?ctx.actor, request_id = %ctx.request_id))]
+#[instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
 pub async fn execute(&self, ctx: &Ctx, input: RegisterInput) -> Result<User, UserError> { ... }
 ```
 
-- `tracing` everywhere; `#[instrument]` on every `execute`.
+- `tracing` everywhere; `#[instrument]` on every `execute`, with `request_id` and `actor` (`user:<id>`, `system`; ids only, never emails).
 - Never log passwords, tokens, secrets or full request bodies.
 
 ## Config

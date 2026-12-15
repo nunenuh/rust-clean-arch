@@ -118,14 +118,20 @@ impl Todo {
         Ok(())
     }
 
-    pub fn apply(&mut self, patch: TodoPatch, now: DateTime<Utc>) {
+    /// Returns whether anything changed; `updated_at` moves only then.
+    pub fn apply(&mut self, patch: TodoPatch, now: DateTime<Utc>) -> bool {
+        let before = (self.title.clone(), self.description.clone());
         if let Some(title) = patch.title {
             self.title = title;
         }
         if let Some(description) = patch.description {
             self.description = description;
         }
-        self.updated_at = now;
+        let changed = (&self.title, &self.description) != (&before.0, &before.1);
+        if changed {
+            self.updated_at = now;
+        }
+        changed
     }
 }
 

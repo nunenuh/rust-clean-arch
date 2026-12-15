@@ -83,6 +83,10 @@ pub struct HttpConfig {
     pub host: String,
     #[serde(default = "default_port")]
     pub port: u16,
+    /// Browser origins allowed to call the API, comma-separated (`https://app.example.com`).
+    /// Empty: same-origin only.
+    #[serde(default)]
+    pub cors_origins: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -95,7 +99,7 @@ pub struct LogConfig {
 
 impl Default for HttpConfig {
     fn default() -> Self {
-        Self { host: default_host(), port: default_port() }
+        Self { host: default_host(), port: default_port(), cors_origins: String::new() }
     }
 }
 

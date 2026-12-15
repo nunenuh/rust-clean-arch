@@ -10,6 +10,7 @@ use crate::modules::todo::usecases::CreateTodoInput;
 use crate::shared::domain::PageRequest;
 
 #[derive(Debug, Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CreateTodoReq {
     pub project_id: Uuid,
     #[validate(length(min = 1, max = 200))]
@@ -26,6 +27,7 @@ impl From<CreateTodoReq> for CreateTodoInput {
 
 /// Omitted fields stay unchanged. `"description": null` clears it.
 #[derive(Debug, Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UpdateTodoReq {
     #[validate(length(min = 1, max = 200))]
     pub title: Option<String>,

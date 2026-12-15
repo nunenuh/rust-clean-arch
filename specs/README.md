@@ -59,12 +59,6 @@ These rules are written but have no reference code. Build them with care and upd
 ## Known gaps in the reference code
 
 Small, deliberate shortcuts. Fix them before production use:
-- CORS is `CorsLayer::permissive()`; set allowed origins from config
-- 405 Method Not Allowed is not in the response envelope
-- request schemas don't use `deny_unknown_fields`; an empty PATCH still bumps `updated_at`
-- a client-sent `x-request-id` is used as-is (not length-checked)
-- `#[instrument]` on usecases records `request_id` but not the actor
-- a test that panics leaves its temporary Postgres database behind
 - `specs/guides/security.md` "Accepted risks": register reveals taken emails, admin demotion race, no per-account login limit
 
 ## Open decisions
