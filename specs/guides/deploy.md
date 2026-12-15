@@ -1,7 +1,7 @@
 # Deploy
 
-One image runs every command of the binary: `serve` (HTTP), `migrate`, and module commands
-such as `user create-admin`. Later inputs (`worker`) reuse the same image with a different command.
+One image runs every command of the binary: `serve` (HTTP), `worker` (jobs and events),
+`migrate`, and module commands such as `user create-admin`.
 
 ## The image (`Dockerfile`)
 
@@ -19,7 +19,7 @@ from the environment (`.env.example` lists every key). No secret is baked into t
 | Command | Does |
 |---|---|
 | `make docker-build` | build `rust-clean-arch:local` |
-| `make up` | Postgres, then `migrate` (runs once, exits), then `app` on `127.0.0.1:8080` |
+| `make up` | Postgres, then `migrate` (runs once, exits), then `app` on `127.0.0.1:8080` and `worker` |
 | `make down` | stop all of it (the Postgres volume is kept) |
 
 `make up` reads `JWT__SECRET` from `.env` or the shell. The app refuses to start without one of
@@ -44,6 +44,7 @@ Locally: `printf '%s\n' "$ADMIN_PASSWORD" | cargo run -- user create-admin --ema
 
 | Rule | Why |
 |---|---|
+| Run `serve` and `worker` as separate services; scale each on its own (several workers are safe: `SKIP LOCKED`) | a slow job never holds up a request |
 | Migrations run as their own step (`app migrate`) before `serve`, never inside `serve` | several app replicas must not race to migrate |
 | Config only from environment variables; no `.env` inside the image | the same image runs in every environment |
 | Secrets come from the platform's secret store, never from the Dockerfile or compose file | images and repos leak |

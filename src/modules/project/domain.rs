@@ -15,6 +15,11 @@ impl ProjectId {
     pub fn generate() -> Self {
         Self(Uuid::now_v7())
     }
+
+    /// The same id every time for one user's inbox, so creating it twice is caught by the store.
+    pub fn inbox_of(owner_id: Uuid) -> Self {
+        Self(Uuid::new_v5(&owner_id, b"inbox"))
+    }
 }
 
 impl fmt::Display for ProjectId {
@@ -101,6 +106,8 @@ pub enum ProjectError {
     NotAllowed,
     #[error("project was changed by someone else; reload and try again")]
     Conflict,
+    #[error("project already exists")]
+    AlreadyExists,
     #[error("storage unavailable")]
     Unavailable,
 }
@@ -109,6 +116,7 @@ pub enum ProjectError {
 
 #[async_trait]
 pub trait ProjectRepository: Send + Sync {
+    /// `AlreadyExists` if a project with this id is stored already.
     async fn insert(&self, project: &Project) -> Result<(), ProjectError>;
     async fn get(&self, id: ProjectId) -> Result<Option<Project>, ProjectError>;
     /// Saves only if the stored row is still at `project.version`; returns it with the new version.

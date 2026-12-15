@@ -11,16 +11,16 @@ report() { echo "layer rule broken: $1"; echo "$2"; fail=1; }
 # 1. Core must not import axum, sea-orm, clap, root plumbing (http, cli) or DB models.
 core_paths=$(ls -d src/modules/*/domain* src/modules/*/usecases* src/shared/domain 2>/dev/null || true)
 if [ -n "$core_paths" ]; then
-  hits=$(grep -rnE '\b(axum|sea_orm|tower|tower_http|clap)::|crate::(http|cli|dbase|startup)\b' $core_paths | grep -v '/tests/' || true)
-  [ -n "$hits" ] && report "core (domain/usecases) must not import axum, sea-orm, clap, http, cli, dbase or startup" "$hits"
+  hits=$(grep -rnE '\b(axum|sea_orm|tower|tower_http|clap)::|crate::(http|cli|worker|dbase|startup)\b' $core_paths | grep -v '/tests/' || true)
+  [ -n "$hits" ] && report "core (domain/usecases) must not import axum, sea-orm, clap, http, cli, worker, dbase or startup" "$hits"
 fi
 
-# 2. shared must not import modules or http.
-hits=$(grep -rnE 'crate::(modules|http|startup)\b' src/shared --include=*.rs | grep -v '/tests/' || true)
-[ -n "$hits" ] && report "shared must not import modules, http or startup" "$hits"
+# 2. shared must not import modules or root plumbing.
+hits=$(grep -rnE 'crate::(modules|http|cli|worker|startup)\b' src/shared --include=*.rs | grep -v '/tests/' || true)
+[ -n "$hits" ] && report "shared must not import modules, http, cli, worker or startup" "$hits"
 
 # 3. platform imports nothing of ours (except itself).
-hits=$(grep -rnE 'crate::(modules|http|shared|dbase|startup)\b' src/platform --include=*.rs | grep -v '/tests/' || true)
+hits=$(grep -rnE 'crate::(modules|http|cli|worker|shared|dbase|startup)\b' src/platform --include=*.rs | grep -v '/tests/' || true)
 [ -n "$hits" ] && report "platform must not import other parts of the app" "$hits"
 
 # 4. Modules may use another module's public API only: never its repositories, services or apiv1.

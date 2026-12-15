@@ -79,3 +79,22 @@ async fn unknown_id_is_not_found() {
     let err = state().get.execute(&member_ctx(Uuid::now_v7()), ProjectId::generate()).await;
     assert_eq!(err, Err(ProjectError::NotFound));
 }
+
+#[tokio::test]
+async fn inbox_is_created_once_however_often_the_event_arrives() {
+    let s = state();
+    let user = Uuid::now_v7();
+    s.create_inbox.execute(&Ctx::system(), user).await.unwrap();
+    s.create_inbox.execute(&Ctx::system(), user).await.unwrap();
+
+    let page = s.list.execute(&member_ctx(user), PageRequest::default()).await.unwrap();
+    assert_eq!(page.total, 1);
+    assert_eq!(page.items[0].name.as_str(), "Inbox");
+    assert_eq!(page.items[0].id, ProjectId::inbox_of(user));
+}
+
+#[tokio::test]
+async fn only_the_app_creates_inboxes() {
+    let me = Uuid::now_v7();
+    assert_eq!(state().create_inbox.execute(&member_ctx(me), me).await, Err(ProjectError::NotAllowed));
+}

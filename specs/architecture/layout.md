@@ -17,6 +17,7 @@ rust-clean-arch/
     ├── modules/           # features
     ├── http/              # HTTP plumbing for modules' apiv1/
     ├── cli/               # terminal plumbing: collects modules' cli/ (`app user create-admin`)
+    ├── worker/            # `app worker`: delivers the outbox to modules' jobs/ and events/
     └── tests/             # unit tests for main.rs, lib.rs, startup.rs
 ```
 
@@ -33,6 +34,7 @@ Kept flat on purpose: no `infra/` folder. Modules' repositories and services are
 | `modules/` | features | `architecture/module-layout.md`, `architecture/tiers.md` |
 | `http/` | router, error, response envelope, extractors, middleware, openapi | used only by modules' HTTP inputs; never by core |
 | `cli/` | `ModuleCommand`: one clap subcommand per module with a `cli/` input | plumbing only; never by core |
+| `worker/` | `Worker` loop, `Queue` on the `jobs` table, `Registry` of handlers (`registry()`: one line per module) | plumbing only; never by core or shared; may read `dbase` (the `jobs` table) |
 | `tests/` | unit tests | every folder above also has its own `tests/` (`guides/testing.md`) |
 
 ## shared/
@@ -42,6 +44,7 @@ shared/
 ├── deps.rs          # Deps: what startup gives every module's build()
 ├── domain/          # ctx.rs (Ctx, Actor, Role), auth.rs (TokenVerifier), clock.rs, pagination.rs
 ├── services/        # clock_system.rs, jwt_hs256.rs (verify for everyone, issue for auth)
+├── repositories/    # outbox_psql.rs: `add_messages`, used by modules' repositories inside their transaction
 └── tests/
 ```
 

@@ -73,8 +73,8 @@ Skip phases you don't need. Don't reorder them.
 | 2 | Load / check | repositories (read) | fetch what decisions need |
 | 3 | Decide | domain methods, policies | business rules, no IO |
 | 4 | Compute | services (pure) | hash, sign, render |
-| 5 | Write | repositories, together | all writes succeed or none (ADR 0008 Transactions) |
-| 6 | After commit | job queue, network services | email and anything slow or flaky |
+| 5 | Write | repositories, together | all writes succeed or none (ADR 0008 Transactions); jobs and events are saved here too, in the outbox (ADR 0019) |
+| 6 | After commit | network services, or the worker delivering the outbox | email and anything slow or flaky |
 | 7 | Return | domain type | the input shapes the response |
 
 Two rules that prevent most bugs:

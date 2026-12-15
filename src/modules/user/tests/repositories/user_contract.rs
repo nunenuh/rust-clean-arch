@@ -17,14 +17,14 @@ fn user(email: &str, minute: i64) -> User {
 async fn run_contract(repo: &dyn UserRepository) {
     // insert + get + find_by_email
     let a = user("a@x.io", 1);
-    repo.insert(&a).await.unwrap();
+    repo.insert(&a, &[]).await.unwrap();
     assert_eq!(repo.get(a.id).await.unwrap(), Some(a.clone()));
     assert_eq!(repo.get(UserId::generate()).await.unwrap(), None);
     assert_eq!(repo.find_by_email(&a.email).await.unwrap(), Some(a.clone()));
     assert_eq!(repo.find_by_email(&Email::parse("none@x.io").unwrap()).await.unwrap(), None);
 
     // the store itself refuses a second user with the same email
-    assert_eq!(repo.insert(&user("a@x.io", 2)).await, Err(UserError::EmailTaken));
+    assert_eq!(repo.insert(&user("a@x.io", 2), &[]).await, Err(UserError::EmailTaken));
 
     // update + stale write
     let mut changed = a.clone();
@@ -36,8 +36,8 @@ async fn run_contract(repo: &dyn UserRepository) {
     assert_eq!(repo.update(&user("ghost@x.io", 0)).await, Err(UserError::NotFound));
 
     // list: newest first, paged
-    repo.insert(&user("b@x.io", 2)).await.unwrap();
-    repo.insert(&user("c@x.io", 3)).await.unwrap();
+    repo.insert(&user("b@x.io", 2), &[]).await.unwrap();
+    repo.insert(&user("c@x.io", 3), &[]).await.unwrap();
     let page1 = repo.list(PageRequest::new(Some(1), Some(2))).await.unwrap();
     assert_eq!(page1.total, 3);
     assert_eq!(page1.items.iter().map(|u| u.email.as_str()).collect::<Vec<_>>(), ["c@x.io", "b@x.io"]);

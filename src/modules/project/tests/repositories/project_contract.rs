@@ -23,6 +23,7 @@ async fn run_contract(repo: &dyn ProjectRepository) {
     repo.insert(&a).await.unwrap();
     assert_eq!(repo.get(a.id).await.unwrap(), Some(a.clone()));
     assert_eq!(repo.get(ProjectId::generate()).await.unwrap(), None);
+    assert_eq!(repo.insert(&a).await, Err(ProjectError::AlreadyExists));
 
     // update
     let mut changed = a.clone();

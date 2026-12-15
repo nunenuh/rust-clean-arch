@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
 use super::domain::{Project, ProjectError, ProjectId, ProjectName, ProjectPatch, ProjectRepository, can_access};
+use uuid::Uuid;
+
 use crate::shared::domain::{Clock, Ctx, Page, PageRequest};
 
 // ---------- create ----------
@@ -125,5 +127,34 @@ impl DeleteProject {
         let project = self.projects.get(id).await?.ok_or(ProjectError::NotFound)?;
         can_access(ctx, &project)?;
         self.projects.delete(id).await
+    }
+}
+
+// ---------- create inbox (from the `user.registered` event) ----------
+
+/// Every new user gets an "Inbox" project. Safe to run twice: the inbox id comes from the
+/// user id, so a second run finds it already stored (ADR 0009 Idempotent async inputs).
+pub struct CreateInbox {
+    projects: Arc<dyn ProjectRepository>,
+    clock: Arc<dyn Clock>,
+}
+
+impl CreateInbox {
+    pub fn new(projects: Arc<dyn ProjectRepository>, clock: Arc<dyn Clock>) -> Self {
+        Self { projects, clock }
+    }
+
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    pub async fn execute(&self, ctx: &Ctx, owner_id: Uuid) -> Result<(), ProjectError> {
+        if !ctx.is_admin() {
+            return Err(ProjectError::NotAllowed); // the app (System) runs this, never a user
+        }
+        let name = ProjectName::parse("Inbox")?;
+        let inbox =
+            Project { id: ProjectId::inbox_of(owner_id), ..Project::new(owner_id, name, None, self.clock.now()) };
+        match self.projects.insert(&inbox).await {
+            Ok(()) | Err(ProjectError::AlreadyExists) => Ok(()),
+            Err(e) => Err(e),
+        }
     }
 }

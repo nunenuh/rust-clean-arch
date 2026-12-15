@@ -6,6 +6,7 @@ use crate::shared::Deps;
 
 pub mod apiv1;
 pub mod domain;
+pub mod events;
 mod repositories;
 pub mod usecases;
 
@@ -17,6 +18,7 @@ pub struct ProjectState {
     pub list: Arc<usecases::ListProjects>,
     pub update: Arc<usecases::UpdateProject>,
     pub delete: Arc<usecases::DeleteProject>,
+    pub create_inbox: Arc<usecases::CreateInbox>,
 }
 
 pub fn build(deps: &Deps) -> ProjectState {
@@ -34,7 +36,8 @@ pub(crate) fn build_with(
         create: Arc::new(usecases::CreateProject::new(repo.clone(), clock.clone())),
         get: Arc::new(usecases::GetProject::new(repo.clone())),
         list: Arc::new(usecases::ListProjects::new(repo.clone())),
-        update: Arc::new(usecases::UpdateProject::new(repo.clone(), clock)),
+        update: Arc::new(usecases::UpdateProject::new(repo.clone(), clock.clone())),
+        create_inbox: Arc::new(usecases::CreateInbox::new(repo.clone(), clock)),
         delete: Arc::new(usecases::DeleteProject::new(repo)),
     }
 }

@@ -5,7 +5,7 @@ use sea_orm::DatabaseConnection;
 use secrecy::SecretString;
 
 use crate::platform::Config;
-use crate::platform::config::{HttpConfig, JwtConfig, LogConfig, RateLimitConfig};
+use crate::platform::config::{HttpConfig, JwtConfig, LogConfig, MailConfig, RateLimitConfig, WorkerConfig};
 use crate::shared::Deps;
 use crate::shared::services::{JwtHs256, SystemClock};
 use crate::startup::{self, AppState};
@@ -22,6 +22,8 @@ fn deps() -> Deps {
         http: HttpConfig::default(),
         log: LogConfig::default(),
         rate_limit: RateLimitConfig::default(),
+        mail: MailConfig::default(),
+        worker: WorkerConfig::default(),
     };
     let jwt = Arc::new(JwtHs256::new(&config.jwt.secret).unwrap());
     Deps {

@@ -50,6 +50,16 @@ async fn run_contract(repo: &dyn RefreshTokenRepository, user_id: Uuid) {
     let (a, b) = (token(user_id, race, "race-a"), token(user_id, race, "race-b"));
     let (ra, rb) = tokio::join!(repo.rotate(&live, &a, now), repo.rotate(&live, &b, now));
     assert_eq!([ra.unwrap(), rb.unwrap()].iter().filter(|won| **won).count(), 1);
+
+    // purge: revoked long ago and expired go; spent-but-live (replay evidence) and fresh stay
+    let later = now + Duration::days(2);
+    let deleted = repo.delete_dead(later, later - Duration::hours(24)).await.unwrap();
+    assert_eq!(deleted, 2, "h1 and h2: their family was revoked two days ago");
+    assert!(repo.find_by_hash(&TokenHash("h1".into())).await.unwrap().is_none());
+    assert!(repo.find_by_hash(&TokenHash("race".into())).await.unwrap().is_some(), "spent, unexpired: kept");
+    assert!(repo.find_by_hash(&TokenHash("other".into())).await.unwrap().is_some());
+    let expired = repo.delete_dead(now + Duration::days(31), now).await.unwrap();
+    assert_eq!(expired, 3, "other, race and the race winner's next: all past 30 days");
 }
 
 #[tokio::test]

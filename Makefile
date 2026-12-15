@@ -40,8 +40,8 @@ fmt: ## Format code
 docker-build: ## Build the production image
 	docker build -t $(IMAGE) .
 
-up: ## Postgres + migrate + app in Docker (needs JWT__SECRET in .env)
-	$(COMPOSE) --profile app up -d --build --wait app
+up: ## Postgres + migrate + app + worker in Docker (needs JWT__SECRET in .env)
+	$(COMPOSE) --profile app up -d --build --wait app worker
 
 down: ## Stop the Docker app and Postgres
 	$(COMPOSE) --profile app down

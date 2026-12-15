@@ -94,3 +94,14 @@ async fn logout_ends_the_session_and_unknown_tokens_are_fine() {
     let err = w.state.refresh.execute(&Ctx::system(), refresh(&s.refresh_token)).await.unwrap_err();
     assert_eq!(err, AuthError::InvalidToken);
 }
+
+#[tokio::test]
+async fn purge_is_for_the_app_only() {
+    use uuid::Uuid;
+
+    use crate::shared::tests::fakes::member_ctx;
+
+    let w = world();
+    assert_eq!(w.state.purge.execute(&Ctx::system()).await, Ok(0));
+    assert!(w.state.purge.execute(&member_ctx(Uuid::now_v7())).await.is_err());
+}

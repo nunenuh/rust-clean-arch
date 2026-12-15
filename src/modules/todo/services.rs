@@ -24,8 +24,10 @@ impl ProjectLookup for ProjectLookupAdapter {
     async fn ensure_access(&self, ctx: &Ctx, project_id: Uuid) -> Result<(), TodoError> {
         match self.get_project.execute(ctx, ProjectId(project_id)).await {
             Ok(_) => Ok(()),
-            // A read never conflicts; listed so a new variant forces a decision here.
-            Err(ProjectError::Unavailable | ProjectError::Conflict) => Err(TodoError::Unavailable),
+            // A read never conflicts or collides; listed so a new variant forces a decision here.
+            Err(ProjectError::Unavailable | ProjectError::Conflict | ProjectError::AlreadyExists) => {
+                Err(TodoError::Unavailable)
+            }
             Err(ProjectError::NotFound | ProjectError::NotAllowed | ProjectError::InvalidName) => {
                 Err(TodoError::ProjectNotFound)
             }

@@ -88,6 +88,24 @@ impl TestApp {
         self.token_for(admin.id.0, Role::Admin)
     }
 
+    /// Runs `app worker` until the outbox is empty; returns how many messages it handled.
+    pub async fn run_worker(&self) -> usize {
+        let deps = app::startup::deps(self.config.clone()).await.unwrap();
+        let state = app::startup::build(&deps);
+        let queue = std::sync::Arc::new(app::worker::PsqlQueue::new(deps.psql.clone()));
+        let worker = app::worker::Worker::new(queue, app::worker::registry(&state), deps.clock.clone(), 10);
+        let mut total = 0;
+        loop {
+            let n = worker.run_once().await.unwrap();
+            if n == 0 {
+                break;
+            }
+            total += n;
+        }
+        deps.psql.close().await.unwrap();
+        total
+    }
+
     pub async fn call(&self, method: &str, uri: &str, token: Option<&str>, body: Option<Value>) -> (StatusCode, Value) {
         let mut req = Request::builder().method(method).uri(uri);
         if let Some(t) = token {
