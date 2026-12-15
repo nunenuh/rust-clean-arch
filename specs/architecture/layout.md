@@ -7,6 +7,8 @@ rust-clean-arch/
 ├── Cargo.toml             # [workspace] members: ".", "migration"
 ├── migration/             # SeaORM migration crate (data/migrations.md)
 ├── tests/                 # integration tests (Cargo)
+├── scripts/               # check-layers.sh, new-module.sh, test-new-module.sh
+├── templates/module/      # `make new-module` template (guides/tooling.md)
 └── src/
     ├── main.rs            # app serve | worker | migrate | <module> <command>
     ├── lib.rs             # pub fn build_app(config): for main.rs and integration tests
@@ -60,7 +62,7 @@ http/
 ├── error.rs         # common error body + codes
 ├── response.rs      # Envelope<T>, ListEnvelope<T>
 ├── extractors/      # current_user.rs (CurrentUser, PublicCtx), json.rs (ValidatedJson), parts.rs (Path, Query)
-├── middleware/      # request_id.rs, trace.rs, rate_limit.rs
+├── middleware/      # request_id.rs, trace.rs, rate_limit.rs, cors.rs
 ├── openapi.rs
 └── tests/
 ```

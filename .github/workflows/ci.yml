@@ -32,6 +32,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: make lint
       - run: make test-db TEST_PSQL_URL=postgres://app:app@127.0.0.1:5432/postgres
+      - run: make test-new-module TEST_PSQL_URL=postgres://app:app@127.0.0.1:5432/postgres
 
   docker:
     runs-on: ubuntu-latest

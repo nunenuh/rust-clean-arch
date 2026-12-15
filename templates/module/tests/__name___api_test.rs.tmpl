@@ -1,0 +1,34 @@
+//! `__name__` over HTTP, through the real app and Postgres. Made by `make new-module`.
+
+mod common;
+
+use axum::http::StatusCode;
+use common::TestApp;
+use serde_json::json;
+
+#[tokio::test]
+async fn __name___create_read_update_delete() {
+    let Some(app) = TestApp::spawn().await else { return };
+    let me = app.token_for_new_user();
+
+    let (status, body) = app.call("POST", "/api/v1/__url__", Some(&me), Some(json!({"title": "First"}))).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let id = body["data"]["id"].as_str().unwrap().to_owned();
+    let one = format!("/api/v1/__url__/{id}");
+
+    let (status, body) = app.call("PATCH", &one, Some(&me), Some(json!({"title": "Second"}))).await;
+    assert_eq!((status, body["data"]["title"].as_str()), (StatusCode::OK, Some("Second")));
+
+    let (status, body) = app.call("GET", "/api/v1/__url__", Some(&me), None).await;
+    assert_eq!((status, body["pagination"]["total_item"].as_u64()), (StatusCode::OK, Some(1)));
+
+    let (status, _) = app.call("GET", &one, Some(&app.token_for_new_user()), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "others can't see it");
+
+    let (status, _) = app.call("DELETE", &one, Some(&me), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, body) = app.call("GET", &one, Some(&me), None).await;
+    assert_eq!((status, body["error"]["code"].as_str()), (StatusCode::NOT_FOUND, Some("__NAME___NOT_FOUND")));
+
+    app.cleanup().await;
+}

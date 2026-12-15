@@ -21,6 +21,7 @@ pub struct AppState {
     pub project: project::ProjectState,
     pub todo: todo::TodoState,
     pub user: user::UserState,
+    // new-module: state
     pub token_verifier: Arc<dyn TokenVerifier>,
 }
 
@@ -47,6 +48,7 @@ pub fn build(deps: &Deps) -> AppState {
         todo: todo::build(deps, &project),
         user,
         project,
+        // new-module: build
         token_verifier: deps.token_verifier.clone(),
     }
 }

@@ -98,3 +98,13 @@ async fn only_the_app_creates_inboxes() {
     let me = Uuid::now_v7();
     assert_eq!(state().create_inbox.execute(&member_ctx(me), me).await, Err(ProjectError::NotAllowed));
 }
+
+#[tokio::test]
+async fn an_update_that_changes_nothing_writes_nothing() {
+    let s = state();
+    let me = member_ctx(Uuid::now_v7());
+    let p = s.create.execute(&me, input("same")).await.unwrap();
+    let update = UpdateProjectInput { id: p.id, name: Some("same".into()), description: None };
+    let after = s.update.execute(&me, update).await.unwrap();
+    assert_eq!((after.version, after.updated_at), (p.version, p.updated_at));
+}

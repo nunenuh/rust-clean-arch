@@ -6,6 +6,8 @@ For every handler and usecase:
 - [ ] Permission checked in the usecase via a policy, not only "is logged in"
 - [ ] Rate limiting (`tower_governor`) on `/auth/*` and `/users/register`
 - [ ] 500 errors return no details (`ApiError::internal`)
+- [ ] CORS allows only the origins in `HTTP__CORS_ORIGINS` (no `*`); empty means same-origin only
+- [ ] A client `x-request-id` is kept only if 1–64 of `A-Z a-z 0-9 - _ . :`; otherwise a new one is made
 - [ ] Secrets are `SecretString`; never logged
 - [ ] `JWT__SECRET` is 32+ random bytes; the app refuses shorter secrets and the `change-me` placeholder
 - [ ] Tokens and reset links stored hashed

@@ -40,7 +40,7 @@ impl CreateTodo {
         Self { todos, projects, clock }
     }
 
-    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, input: CreateTodoInput) -> Result<Todo, TodoError> {
         // 1. validate
         let title = TodoTitle::parse(&input.title)?;
@@ -66,7 +66,7 @@ impl GetTodo {
         Self { todos, projects }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, id: TodoId) -> Result<Todo, TodoError> {
         load_accessible(self.todos.as_ref(), self.projects.as_ref(), ctx, id).await
     }
@@ -84,7 +84,7 @@ impl ListTodos {
         Self { todos, projects }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, project_id: Uuid, page: PageRequest) -> Result<Page<Todo>, TodoError> {
         self.projects.ensure_access(ctx, project_id).await?;
         self.todos.list_by_project(project_id, page).await
@@ -110,14 +110,16 @@ impl UpdateTodo {
         Self { todos, projects, clock }
     }
 
-    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, input: UpdateTodoInput) -> Result<Todo, TodoError> {
         let patch = TodoPatch {
             title: input.title.as_deref().map(TodoTitle::parse).transpose()?,
             description: input.description,
         };
         let mut todo = load_accessible(self.todos.as_ref(), self.projects.as_ref(), ctx, input.id).await?;
-        todo.apply(patch, self.clock.now());
+        if !todo.apply(patch, self.clock.now()) {
+            return Ok(todo); // nothing to change: no write, no new version
+        }
         self.todos.update(&todo).await
     }
 }
@@ -134,7 +136,7 @@ impl DeleteTodo {
         Self { todos, projects }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, id: TodoId) -> Result<(), TodoError> {
         load_accessible(self.todos.as_ref(), self.projects.as_ref(), ctx, id).await?;
         self.todos.delete(id).await
@@ -154,7 +156,7 @@ impl MarkTodoDone {
         Self { todos, projects, clock }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, id: TodoId) -> Result<Todo, TodoError> {
         // 2. load
         let mut todo = load_accessible(self.todos.as_ref(), self.projects.as_ref(), ctx, id).await?;
@@ -178,7 +180,7 @@ impl StartTodo {
         Self { todos, projects, clock }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, id: TodoId) -> Result<Todo, TodoError> {
         // 2. load
         let mut todo = load_accessible(self.todos.as_ref(), self.projects.as_ref(), ctx, id).await?;
@@ -202,7 +204,7 @@ impl StopTodo {
         Self { todos, projects, clock }
     }
 
-    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, id: TodoId) -> Result<Todo, TodoError> {
         // 2. load
         let mut todo = load_accessible(self.todos.as_ref(), self.projects.as_ref(), ctx, id).await?;

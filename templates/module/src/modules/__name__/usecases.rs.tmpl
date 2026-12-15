@@ -1,0 +1,133 @@
+use std::sync::Arc;
+
+use super::domain::{__Name__, __Name__Error, __Name__Id, __Name__Title, __Name__Patch, __Name__Repository, can_access};
+
+use crate::shared::domain::{Clock, Ctx, Page, PageRequest};
+
+// ---------- create ----------
+
+pub struct Create__Name__Input {
+    pub title: String,
+    pub description: Option<String>,
+}
+
+pub struct Create__Name__ {
+    __names__: Arc<dyn __Name__Repository>,
+    clock: Arc<dyn Clock>,
+}
+
+impl Create__Name__ {
+    pub fn new(__names__: Arc<dyn __Name__Repository>, clock: Arc<dyn Clock>) -> Self {
+        Self { __names__, clock }
+    }
+
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
+    pub async fn execute(&self, ctx: &Ctx, input: Create__Name__Input) -> Result<__Name__, __Name__Error> {
+        // 1. validate
+        let title = __Name__Title::parse(&input.title)?;
+        let owner_id = ctx.user_id().ok_or(__Name__Error::NotAllowed)?;
+        // 3. decide
+        let __name__ = __Name__::new(owner_id, title, input.description, self.clock.now());
+        // 5. write
+        self.__names__.insert(&__name__).await?;
+        // 7. return
+        Ok(__name__)
+    }
+}
+
+// ---------- get ----------
+
+pub struct Get__Name__ {
+    __names__: Arc<dyn __Name__Repository>,
+}
+
+impl Get__Name__ {
+    pub fn new(__names__: Arc<dyn __Name__Repository>) -> Self {
+        Self { __names__ }
+    }
+
+    /// Also used by other modules (through their own lookup trait) to check access.
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
+    pub async fn execute(&self, ctx: &Ctx, id: __Name__Id) -> Result<__Name__, __Name__Error> {
+        let __name__ = self.__names__.get(id).await?.ok_or(__Name__Error::NotFound)?;
+        can_access(ctx, &__name__)?;
+        Ok(__name__)
+    }
+}
+
+// ---------- list ----------
+
+pub struct List__Names__ {
+    __names__: Arc<dyn __Name__Repository>,
+}
+
+impl List__Names__ {
+    pub fn new(__names__: Arc<dyn __Name__Repository>) -> Self {
+        Self { __names__ }
+    }
+
+    /// The caller's own __names__.
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
+    pub async fn execute(&self, ctx: &Ctx, page: PageRequest) -> Result<Page<__Name__>, __Name__Error> {
+        let owner_id = ctx.user_id().ok_or(__Name__Error::NotAllowed)?;
+        self.__names__.list_by_owner(owner_id, page).await
+    }
+}
+
+// ---------- update ----------
+
+pub struct Update__Name__Input {
+    pub id: __Name__Id,
+    pub title: Option<String>,
+    pub description: Option<Option<String>>,
+}
+
+pub struct Update__Name__ {
+    __names__: Arc<dyn __Name__Repository>,
+    clock: Arc<dyn Clock>,
+}
+
+impl Update__Name__ {
+    pub fn new(__names__: Arc<dyn __Name__Repository>, clock: Arc<dyn Clock>) -> Self {
+        Self { __names__, clock }
+    }
+
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
+    pub async fn execute(&self, ctx: &Ctx, input: Update__Name__Input) -> Result<__Name__, __Name__Error> {
+        // 1. validate
+        let patch = __Name__Patch {
+            title: input.title.as_deref().map(__Name__Title::parse).transpose()?,
+            description: input.description,
+        };
+        // 2. load
+        let mut __name__ = self.__names__.get(input.id).await?.ok_or(__Name__Error::NotFound)?;
+        // 3. decide
+        can_access(ctx, &__name__)?;
+        if !__name__.apply(patch, self.clock.now()) {
+            return Ok(__name__); // nothing to change: no write, no new version
+        }
+        // 5. write
+        self.__names__.update(&__name__).await
+    }
+}
+
+// ---------- delete ----------
+
+pub struct Delete__Name__ {
+    __names__: Arc<dyn __Name__Repository>,
+}
+
+impl Delete__Name__ {
+    pub fn new(__names__: Arc<dyn __Name__Repository>) -> Self {
+        Self { __names__ }
+    }
+
+    /// Owner or admin only.
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
+    pub async fn execute(&self, ctx: &Ctx, id: __Name__Id) -> Result<(), __Name__Error> {
+        let __name__ = self.__names__.get(id).await?.ok_or(__Name__Error::NotFound)?;
+        can_access(ctx, &__name__)?;
+        self.__names__.delete(id).await
+    }
+}
+

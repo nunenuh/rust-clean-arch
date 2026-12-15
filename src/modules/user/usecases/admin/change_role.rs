@@ -20,7 +20,7 @@ impl ChangeRole {
         Self { users, clock }
     }
 
-    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id))]
+    #[tracing::instrument(skip(self, input), fields(request_id = %ctx.request_id, actor = %ctx.actor))]
     pub async fn execute(&self, ctx: &Ctx, input: ChangeRoleInput) -> Result<User, UserError> {
         // 2. check: before loading the target, so members can't learn which ids exist
         require_admin(&*self.users, ctx).await?;

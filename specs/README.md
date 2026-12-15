@@ -49,22 +49,17 @@ These are rules, not feature descriptions.
 | Standard | `src/modules/todo/` | entity rules (start/stop/done), shared step, calling another module (ADR 0006 Calls between modules) |
 | Standard | `src/modules/auth/` | login, rotating refresh tokens with reuse detection, logout; a write pair in one transaction (ADR 0008 Transactions); calls `user` through `UserDirectory` |
 | Standard + `events/` | `src/modules/project/events/` | reacting to another module's event (`user.registered` → Inbox project), idempotent by a fixed id |
+| Template | `templates/module/` | `make new-module NAME=note`: a Standard module generated, wired in and tested (CI generates five and runs their tests) |
 | Rich | `src/modules/user/` | every part a folder, `usecases/steps/` and `usecases/admin/`, policies, Argon2 hashing service, `cli/` input (`app user create-admin`), `jobs/` input, outbox messages saved with the user, mailer (SMTP or log) |
 
 ## Not proven in code yet
 
 These rules are written but have no reference code. Build them with care and update the specs:
-- module templates (`make new-module`)
+- none right now
 
 ## Known gaps in the reference code
 
 Small, deliberate shortcuts. Fix them before production use:
-- CORS is `CorsLayer::permissive()`; set allowed origins from config
-- 405 Method Not Allowed is not in the response envelope
-- request schemas don't use `deny_unknown_fields`; an empty PATCH still bumps `updated_at`
-- a client-sent `x-request-id` is used as-is (not length-checked)
-- `#[instrument]` on usecases records `request_id` but not the actor
-- a test that panics leaves its temporary Postgres database behind
 - `specs/guides/security.md` "Accepted risks": register reveals taken emails, admin demotion race, no per-account login limit
 
 ## Open decisions

@@ -6,6 +6,7 @@ use crate::modules::user::usecases::RegisterInput;
 use crate::shared::domain::{PageRequest, Role};
 
 #[derive(Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct RegisterReq {
     #[validate(email, length(max = 254))]
     pub email: String,
@@ -21,6 +22,7 @@ impl From<RegisterReq> for RegisterInput {
 }
 
 #[derive(Debug, Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct ChangeRoleReq {
     pub role: RoleName,
 }

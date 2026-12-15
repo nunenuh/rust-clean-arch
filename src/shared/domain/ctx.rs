@@ -46,6 +46,18 @@ pub enum Actor {
     Anonymous,
 }
 
+/// Log form: `user:<id>`, `agent:<id>`, `system`, `anonymous`. Ids only, never names or emails.
+impl fmt::Display for Actor {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::User { id, .. } => write!(f, "user:{id}"),
+            Self::Agent { id, .. } => write!(f, "agent:{id}"),
+            Self::System => f.write_str("system"),
+            Self::Anonymous => f.write_str("anonymous"),
+        }
+    }
+}
+
 /// App-wide roles. Shared because every module's policies read them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {

@@ -1,0 +1,75 @@
+//! One suite for `__Name__Repository`, run on every backend.
+//! Postgres runs only when `TEST_PSQL_URL` is set.
+
+use chrono::{Duration, TimeZone, Utc};
+use uuid::Uuid;
+
+use super::__name___memory::Memory__Name__Repository;
+use crate::dbase::tests::test_db::TestDb;
+use crate::modules::__name__::domain::{__Name__, __Name__Error, __Name__Id, __Name__Title, __Name__Patch, __Name__Repository};
+use crate::modules::__name__::repositories::Psql__Name__Repository;
+use crate::shared::domain::PageRequest;
+
+fn __name__(owner: Uuid, title: &str, minute: i64) -> __Name__ {
+    let at = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap() + Duration::minutes(minute);
+    __Name__::new(owner, __Name__Title::parse(title).unwrap(), Some("d".into()), at)
+}
+
+async fn run_contract(repo: &dyn __Name__Repository) {
+    let owner = Uuid::now_v7();
+
+    // insert + get
+    let a = __name__(owner, "a", 1);
+    repo.insert(&a).await.unwrap();
+    assert_eq!(repo.get(a.id).await.unwrap(), Some(a.clone()));
+    assert_eq!(repo.get(__Name__Id::generate()).await.unwrap(), None);
+    assert_eq!(repo.insert(&a).await, Err(__Name__Error::AlreadyExists));
+
+    // update
+    let mut changed = a.clone();
+    let patch = __Name__Patch { title: Some(__Name__Title::parse("a2").unwrap()), description: Some(None) };
+    changed.apply(patch, a.created_at + Duration::minutes(5));
+    let saved = repo.update(&changed).await.unwrap();
+    assert_eq!(saved.version, a.version + 1);
+    assert_eq!(repo.get(a.id).await.unwrap(), Some(saved.clone()));
+    assert_eq!(repo.update(&__name__(owner, "ghost", 0)).await, Err(__Name__Error::NotFound));
+
+    // stale write: `a` was read before `changed` was saved
+    let mut stale = a.clone();
+    stale.apply(__Name__Patch::default(), a.created_at + Duration::minutes(6));
+    assert_eq!(repo.update(&stale).await, Err(__Name__Error::Conflict));
+    assert_eq!(repo.get(a.id).await.unwrap(), Some(saved));
+
+    // list: only this owner's, newest first, paged
+    let b = __name__(owner, "b", 2);
+    let c = __name__(owner, "c", 3);
+    repo.insert(&b).await.unwrap();
+    repo.insert(&c).await.unwrap();
+    repo.insert(&__name__(Uuid::now_v7(), "other", 4)).await.unwrap();
+
+    let page1 = repo.list_by_owner(owner, PageRequest::new(Some(1), Some(2))).await.unwrap();
+    assert_eq!(page1.total, 3);
+    assert_eq!(page1.items.iter().map(|p| p.title.as_str()).collect::<Vec<_>>(), ["c", "b"]);
+    let page2 = repo.list_by_owner(owner, PageRequest::new(Some(2), Some(2))).await.unwrap();
+    assert_eq!(page2.items.len(), 1);
+
+    // a page far past the end is empty, not an error
+    let far = repo.list_by_owner(owner, PageRequest::new(Some(u64::MAX), Some(100))).await.unwrap();
+    assert!(far.items.is_empty());
+
+    // delete
+    repo.delete(a.id).await.unwrap();
+    assert_eq!(repo.get(a.id).await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn memory_backend_meets_the_contract() {
+    run_contract(&Memory__Name__Repository::default()).await;
+}
+
+#[tokio::test]
+async fn psql_backend_meets_the_contract() {
+    let Some(t) = TestDb::create().await else { return };
+    run_contract(&Psql__Name__Repository::new(t.db.clone())).await;
+    t.drop_db().await;
+}

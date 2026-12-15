@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, SubsecRound, Utc};
 
 use crate::shared::domain::Clock;
 
@@ -7,7 +7,8 @@ use crate::shared::domain::Clock;
 pub struct SystemClock;
 
 impl Clock for SystemClock {
+    /// Cut to microseconds, what Postgres stores, so a value returned on create equals the one read back.
     fn now(&self) -> DateTime<Utc> {
-        Utc::now()
+        Utc::now().trunc_subsecs(6)
     }
 }

@@ -11,6 +11,7 @@ use crate::modules::project::usecases::CreateProjectInput;
 use crate::shared::domain::PageRequest;
 
 #[derive(Debug, Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CreateProjectReq {
     #[validate(length(min = 1, max = 200))]
     pub name: String,
@@ -26,6 +27,7 @@ impl From<CreateProjectReq> for CreateProjectInput {
 
 /// Omitted fields stay unchanged. `"description": null` clears it.
 #[derive(Debug, Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UpdateProjectReq {
     #[validate(length(min = 1, max = 200))]
     pub name: Option<String>,

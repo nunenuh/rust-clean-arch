@@ -6,7 +6,7 @@ COMPOSE      := docker compose -p rust-clean-arch
 TEST_PSQL_URL ?= postgres://app:app@127.0.0.1:55488/postgres
 IMAGE        ?= rust-clean-arch:local
 
-.PHONY: help db-up db-down run migrate test test-db lint fmt docker-build up down
+.PHONY: help db-up db-down run migrate test test-db lint fmt docker-build up down new-module test-new-module
 
 help: ## List tasks
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-13s %s\n", $$1, $$2}'
@@ -36,6 +36,13 @@ lint: ## fmt check, clippy -D warnings, layer check
 
 fmt: ## Format code
 	cargo fmt --all
+
+new-module: ## Make a Standard module: make new-module NAME=note [PLURAL=notes]
+	@test -n "$(NAME)" || { echo "usage: make new-module NAME=note [PLURAL=notes]"; exit 1; }
+	./scripts/new-module.sh $(NAME) $(PLURAL)
+
+test-new-module: ## Generate modules in a temp copy and run lint + tests there
+	TEST_PSQL_URL=$(TEST_PSQL_URL) ./scripts/test-new-module.sh
 
 docker-build: ## Build the production image
 	docker build -t $(IMAGE) .

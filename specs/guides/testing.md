@@ -52,7 +52,7 @@ Put them in `shared/tests/fakes.rs` as `pub(crate)`. Other units' tests import t
 
 One test suite per repository trait, written once, run against every backend, all inside the unit's `tests/repositories/`:
 - the in-memory backend: always
-- Postgres: only when `TEST_PSQL_URL` is set (`make test-db`). Each test gets a fresh, migrated database (`dbase/tests/test_db.rs`).
+- Postgres: only when `TEST_PSQL_URL` is set (`make test-db`). Each test gets a fresh, migrated database (`dbase/tests/test_db.rs`). It is dropped by `drop_db()`, or on `Drop` if the test panics first.
 
 Repo-root `tests/` can't run it: it is a separate crate and can't see `#[cfg(test)]` code.
 

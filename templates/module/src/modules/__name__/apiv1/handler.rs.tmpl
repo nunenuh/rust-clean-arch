@@ -1,0 +1,67 @@
+use axum::extract::State;
+use uuid::Uuid;
+
+use super::schemas::{Create__Name__Req, PageQuery, __Name__Resp, Update__Name__Req};
+use crate::http::extractors::{CurrentUser, Path, Query, ValidatedJson};
+use crate::http::{ApiError, Envelope, ListEnvelope};
+use crate::modules::__name__::__Name__State;
+use crate::modules::__name__::domain::__Name__Id;
+use crate::modules::__name__::usecases::Update__Name__Input;
+
+#[utoipa::path(post, path = "/api/v1/__url__", tag = "__names__", request_body = Create__Name__Req,
+    security(("bearer" = [])),
+    responses((status = 201, description = "created"), (status = 422, description = "invalid input")))]
+pub async fn create(
+    State(state): State<__Name__State>,
+    CurrentUser(ctx): CurrentUser,
+    ValidatedJson(req): ValidatedJson<Create__Name__Req>,
+) -> Result<Envelope<__Name__Resp>, ApiError> {
+    let __name__ = state.create.execute(&ctx, req.into()).await?;
+    Ok(Envelope::created(__name__.into()))
+}
+
+#[utoipa::path(get, path = "/api/v1/__url__", tag = "__names__", params(PageQuery),
+    security(("bearer" = [])), responses((status = 200, description = "the caller's __names__")))]
+pub async fn list(
+    State(state): State<__Name__State>,
+    CurrentUser(ctx): CurrentUser,
+    Query(q): Query<PageQuery>,
+) -> Result<ListEnvelope<__Name__Resp>, ApiError> {
+    let page = state.list.execute(&ctx, q.into()).await?;
+    Ok(ListEnvelope::from_page(page, __Name__Resp::from))
+}
+
+#[utoipa::path(get, path = "/api/v1/__url__/{id}", tag = "__names__", security(("bearer" = [])),
+    responses((status = 200, description = "found"), (status = 404, description = "not found")))]
+pub async fn get(
+    State(state): State<__Name__State>,
+    CurrentUser(ctx): CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<Envelope<__Name__Resp>, ApiError> {
+    let __name__ = state.get.execute(&ctx, __Name__Id(id)).await?;
+    Ok(Envelope::ok(__name__.into()))
+}
+
+#[utoipa::path(patch, path = "/api/v1/__url__/{id}", tag = "__names__", request_body = Update__Name__Req,
+    security(("bearer" = [])), responses((status = 200, description = "updated"), (status = 404, description = "not found")))]
+pub async fn update(
+    State(state): State<__Name__State>,
+    CurrentUser(ctx): CurrentUser,
+    Path(id): Path<Uuid>,
+    ValidatedJson(req): ValidatedJson<Update__Name__Req>,
+) -> Result<Envelope<__Name__Resp>, ApiError> {
+    let input = Update__Name__Input { id: __Name__Id(id), title: req.title, description: req.description };
+    let __name__ = state.update.execute(&ctx, input).await?;
+    Ok(Envelope::ok(__name__.into()))
+}
+
+#[utoipa::path(delete, path = "/api/v1/__url__/{id}", tag = "__names__", security(("bearer" = [])),
+    responses((status = 200, description = "deleted"), (status = 404, description = "not found")))]
+pub async fn delete(
+    State(state): State<__Name__State>,
+    CurrentUser(ctx): CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<Envelope<()>, ApiError> {
+    state.delete.execute(&ctx, __Name__Id(id)).await?;
+    Ok(Envelope::done("__name__ deleted"))
+}
