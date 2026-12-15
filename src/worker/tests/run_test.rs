@@ -16,6 +16,7 @@ enum Outcome {
     Retry(Uuid, String, DateTime<Utc>),
     Dead(Uuid, String),
     Scheduled(String),
+    Purged,
 }
 
 #[derive(Default)]
@@ -41,21 +42,21 @@ impl Queue for FakeQueue {
         Ok(waiting.drain(..n).collect())
     }
 
-    async fn done(&self, id: Uuid, _now: DateTime<Utc>) -> Result<(), QueueError> {
-        self.outcomes.lock().unwrap().push(Outcome::Done(id));
+    async fn done(&self, message: &Claimed, _now: DateTime<Utc>) -> Result<(), QueueError> {
+        self.outcomes.lock().unwrap().push(Outcome::Done(message.id));
         Ok(())
     }
 
     async fn failed(
         &self,
-        id: Uuid,
+        message: &Claimed,
         error: &str,
         retry_at: Option<DateTime<Utc>>,
         _now: DateTime<Utc>,
     ) -> Result<(), QueueError> {
         let outcome = match retry_at {
-            Some(at) => Outcome::Retry(id, error.into(), at),
-            None => Outcome::Dead(id, error.into()),
+            Some(at) => Outcome::Retry(message.id, error.into(), at),
+            None => Outcome::Dead(message.id, error.into()),
         };
         self.outcomes.lock().unwrap().push(outcome);
         Ok(())
@@ -64,6 +65,21 @@ impl Queue for FakeQueue {
     async fn schedule(&self, _kind: &str, dedupe_key: &str, _now: DateTime<Utc>) -> Result<(), QueueError> {
         self.outcomes.lock().unwrap().push(Outcome::Scheduled(dedupe_key.into()));
         Ok(())
+    }
+
+    async fn purge_done(&self, _before: DateTime<Utc>) -> Result<u64, QueueError> {
+        self.outcomes.lock().unwrap().push(Outcome::Purged);
+        Ok(0)
+    }
+}
+
+/// Panics on every call.
+struct Panics;
+
+#[async_trait]
+impl Handler for Panics {
+    async fn handle(&self, _payload: &Value) -> Result<(), HandlerError> {
+        panic!("handler bug")
     }
 }
 
@@ -141,11 +157,38 @@ async fn a_job_nobody_handles_fails() {
 }
 
 #[tokio::test]
-async fn daily_jobs_get_one_key_per_day() {
+async fn daily_jobs_and_the_purge_run_once_a_day() {
     let queue = Arc::new(FakeQueue::default());
     let registry = Registry::default().job("m.sweep", Probe::new(false)).daily("m.sweep");
-    worker(queue.clone(), registry, Arc::new(FixedClock::at(2026, 3, 4))).schedule_daily().await.unwrap();
-    assert_eq!(*queue.outcomes.lock().unwrap(), [Outcome::Scheduled("m.sweep:2026-03-04".into())]);
+    let w = worker(queue.clone(), registry, Arc::new(FixedClock::at(2026, 3, 4)));
+    w.daily().await;
+    w.daily().await; // same day: nothing more
+    assert_eq!(*queue.outcomes.lock().unwrap(), [Outcome::Scheduled("m.sweep:2026-03-04".into()), Outcome::Purged]);
+}
+
+#[tokio::test]
+async fn a_panicking_handler_is_a_failure_not_a_crash() {
+    let queue = Arc::new(FakeQueue::default());
+    let id = queue.push("m.buggy", false, 3);
+    worker(queue.clone(), Registry::default().job("m.buggy", Arc::new(Panics)), Arc::new(FixedClock::at(2026, 1, 1)))
+        .run_once()
+        .await
+        .unwrap();
+    let outcomes = queue.outcomes.lock().unwrap().clone();
+    assert!(matches!(&outcomes[..], [Outcome::Dead(got, e)] if *got == id && e.starts_with("handler panicked")));
+}
+
+#[tokio::test]
+async fn a_failing_subscriber_does_not_stop_the_others() {
+    let queue = Arc::new(FakeQueue::default());
+    let (bad, good) = (Probe::new(true), Probe::new(false));
+    let id = queue.push("m.happened", true, 1);
+    let registry = Registry::default().event("m.happened", bad.clone()).event("m.happened", good.clone());
+    let clock = Arc::new(FixedClock::at(2026, 1, 1));
+    worker(queue.clone(), registry, clock.clone()).run_once().await.unwrap();
+
+    assert_eq!((bad.calls(), good.calls()), (1, 1));
+    assert_eq!(*queue.outcomes.lock().unwrap(), [Outcome::Retry(id, "boom".into(), clock.now() + backoff(1))]);
 }
 
 #[test]

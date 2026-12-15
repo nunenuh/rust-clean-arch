@@ -5,6 +5,9 @@ use uuid::Uuid;
 
 use crate::dbase::psql::models::job;
 
+/// How often a message is tried before it is marked dead.
+pub const MAX_ATTEMPTS: i32 = 5;
+
 /// A job or event to save together with the writes that cause it
 /// (ADR 0019 Events and jobs through a Postgres outbox). Built by module repositories
 /// from their domain messages; delivered later by `app worker`.
@@ -39,7 +42,7 @@ pub async fn add_messages(conn: &impl ConnectionTrait, messages: &[Message], now
         payload: Set(m.payload.clone()),
         status: Set("pending".to_owned()),
         attempts: Set(0),
-        max_attempts: Set(5),
+        max_attempts: Set(MAX_ATTEMPTS),
         run_at: Set(now),
         locked_until: Set(None),
         last_error: Set(None),

@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 use super::{Claimed, Queue, QueueError};
 use crate::dbase::psql::models::job;
+use crate::shared::repositories::MAX_ATTEMPTS;
 
 /// `Queue` on the Postgres `jobs` table.
 pub struct PsqlQueue {
@@ -24,6 +25,17 @@ impl PsqlQueue {
 impl Queue for PsqlQueue {
     async fn claim(&self, limit: u64, now: DateTime<Utc>, lock_for: Duration) -> Result<Vec<Claimed>, QueueError> {
         let txn = self.db.begin().await.map_err(db_err)?;
+        // Rows whose worker died on every attempt (crash, kill): give up on them.
+        job::Entity::update_many()
+            .col_expr(job::Column::Status, Expr::value("dead"))
+            .col_expr(job::Column::LastError, Expr::value("gave up: the worker stopped mid-run on every attempt"))
+            .col_expr(job::Column::UpdatedAt, Expr::value(now))
+            .filter(job::Column::Status.eq("pending"))
+            .filter(Expr::col(job::Column::Attempts).gte(Expr::col(job::Column::MaxAttempts)))
+            .filter(job::Column::LockedUntil.lt(now))
+            .exec(&txn)
+            .await
+            .map_err(db_err)?;
         // SKIP LOCKED: rows another worker is claiming right now are skipped, not waited for.
         let rows = job::Entity::find()
             .filter(job::Column::Status.eq("pending"))
@@ -62,12 +74,13 @@ impl Queue for PsqlQueue {
             .collect())
     }
 
-    async fn done(&self, id: Uuid, now: DateTime<Utc>) -> Result<(), QueueError> {
+    async fn done(&self, m: &Claimed, now: DateTime<Utc>) -> Result<(), QueueError> {
         job::Entity::update_many()
             .col_expr(job::Column::Status, Expr::value("done"))
             .col_expr(job::Column::LockedUntil, Expr::value(Option::<DateTime<Utc>>::None))
             .col_expr(job::Column::UpdatedAt, Expr::value(now))
-            .filter(job::Column::Id.eq(id))
+            .filter(job::Column::Id.eq(m.id))
+            .filter(job::Column::Attempts.eq(m.attempts))
             .exec(&self.db)
             .await
             .map_err(db_err)?;
@@ -76,7 +89,7 @@ impl Queue for PsqlQueue {
 
     async fn failed(
         &self,
-        id: Uuid,
+        m: &Claimed,
         error: &str,
         retry_at: Option<DateTime<Utc>>,
         now: DateTime<Utc>,
@@ -89,7 +102,12 @@ impl Queue for PsqlQueue {
             Some(at) => update.col_expr(job::Column::RunAt, Expr::value(at)),
             None => update.col_expr(job::Column::Status, Expr::value("dead")),
         };
-        update.filter(job::Column::Id.eq(id)).exec(&self.db).await.map_err(db_err)?;
+        update
+            .filter(job::Column::Id.eq(m.id))
+            .filter(job::Column::Attempts.eq(m.attempts))
+            .exec(&self.db)
+            .await
+            .map_err(db_err)?;
         Ok(())
     }
 
@@ -101,7 +119,7 @@ impl Queue for PsqlQueue {
             payload: Set(serde_json::json!({})),
             status: Set("pending".to_owned()),
             attempts: Set(0),
-            max_attempts: Set(5),
+            max_attempts: Set(MAX_ATTEMPTS),
             run_at: Set(now),
             locked_until: Set(None),
             last_error: Set(None),
@@ -115,6 +133,22 @@ impl Queue for PsqlQueue {
             .await
             .map_err(db_err)?;
         Ok(())
+    }
+
+    async fn purge_done(&self, before: DateTime<Utc>) -> Result<u64, QueueError> {
+        self.delete_done(before).await
+    }
+}
+
+impl PsqlQueue {
+    async fn delete_done(&self, before: DateTime<Utc>) -> Result<u64, QueueError> {
+        let result = job::Entity::delete_many()
+            .filter(job::Column::Status.eq("done"))
+            .filter(job::Column::UpdatedAt.lt(before))
+            .exec(&self.db)
+            .await
+            .map_err(db_err)?;
+        Ok(result.rows_affected)
     }
 }
 

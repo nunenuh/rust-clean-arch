@@ -23,17 +23,22 @@ pub struct QueueError;
 #[async_trait]
 pub trait Queue: Send + Sync {
     /// Up to `limit` due, pending messages, locked for `lock_for`, attempts counted.
-    /// Several workers never claim the same row.
+    /// Several workers never claim the same row. A row whose attempts ran out without an outcome
+    /// (its worker crashed or was killed mid-run) is marked dead here instead of claimed again.
     async fn claim(&self, limit: u64, now: DateTime<Utc>, lock_for: Duration) -> Result<Vec<Claimed>, QueueError>;
-    async fn done(&self, id: Uuid, now: DateTime<Utc>) -> Result<(), QueueError>;
+    /// `done` and `failed` change the row only while it is still this claim (same `attempts`),
+    /// so a worker whose lock ran out can't overwrite the worker that took over.
+    async fn done(&self, message: &Claimed, now: DateTime<Utc>) -> Result<(), QueueError>;
     /// `retry_at: None` marks it dead (the dead-letter store); the error is kept either way.
     async fn failed(
         &self,
-        id: Uuid,
+        message: &Claimed,
         error: &str,
         retry_at: Option<DateTime<Utc>>,
         now: DateTime<Utc>,
     ) -> Result<(), QueueError>;
     /// Add a job unless one with `dedupe_key` exists already (scheduled jobs).
     async fn schedule(&self, kind: &str, dedupe_key: &str, now: DateTime<Utc>) -> Result<(), QueueError>;
+    /// Delete `done` messages last touched before `before`. Dead ones stay for inspection.
+    async fn purge_done(&self, before: DateTime<Utc>) -> Result<u64, QueueError>;
 }

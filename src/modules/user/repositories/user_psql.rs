@@ -118,8 +118,8 @@ fn to_active(u: &User) -> user::ActiveModel {
 /// The outbox contract documented on `UserMessage`.
 fn to_message(m: &UserMessage) -> Message {
     match m {
-        UserMessage::Registered { user_id, email } => {
-            Message::event("user.registered", serde_json::json!({ "user_id": user_id.0, "email": email.as_str() }))
+        UserMessage::Registered { user_id } => {
+            Message::event("user.registered", serde_json::json!({ "user_id": user_id.0 }))
         }
         UserMessage::SendWelcomeEmail { user_id } => {
             Message::job("user.send_welcome_email", serde_json::json!({ "user_id": user_id.0 }))

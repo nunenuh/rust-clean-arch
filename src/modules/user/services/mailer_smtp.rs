@@ -12,8 +12,13 @@ pub struct SmtpMailer {
 }
 
 impl SmtpMailer {
-    /// Checks the URL and sender only; connects on the first send.
+    /// Checks the URL and sender only; connects on the first send. Refuses plaintext SMTP:
+    /// use `smtps://` or `smtp://...?tls=required` (STARTTLS), so the password never travels in clear.
     pub fn new(url: &SecretString, from: &str) -> Result<Self, String> {
+        let raw = url.expose_secret();
+        if !(raw.starts_with("smtps://") || raw.contains("tls=required")) {
+            return Err("MAIL__SMTP_URL must use smtps:// or ?tls=required".into());
+        }
         let transport = AsyncSmtpTransport::<Tokio1Executor>::from_url(url.expose_secret())
             .map_err(|e| format!("invalid SMTP URL: {e}"))?
             .build();

@@ -42,9 +42,6 @@ async fn saves_the_registered_event_and_welcome_job_with_the_user() {
     let user = w.state.register.execute(&anon(), input("ann@x.io", "long-enough")).await.unwrap();
     assert_eq!(
         *w.users.messages.lock().unwrap(),
-        [
-            UserMessage::Registered { user_id: user.id, email: user.email.clone() },
-            UserMessage::SendWelcomeEmail { user_id: user.id },
-        ]
+        [UserMessage::Registered { user_id: user.id }, UserMessage::SendWelcomeEmail { user_id: user.id },]
     );
 }

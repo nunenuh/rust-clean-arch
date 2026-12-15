@@ -7,8 +7,9 @@ pub struct LogMailer;
 
 #[async_trait]
 impl Mailer for LogMailer {
-    async fn send(&self, to: &Email, subject: &str, _body: &str) -> Result<(), UserError> {
-        tracing::info!(to = to.as_str(), subject, "mail not sent: MAIL__SMTP_URL is not set");
+    async fn send(&self, _to: &Email, subject: &str, _body: &str) -> Result<(), UserError> {
+        // The address stays out of the log (personal data).
+        tracing::info!(subject, "mail not sent: MAIL__SMTP_URL is not set");
         Ok(())
     }
 }
