@@ -1,0 +1,46 @@
+use sea_orm_migration::{prelude::*, schema::*};
+
+#[derive(DeriveMigrationName)]
+pub struct Migration;
+
+#[async_trait::async_trait]
+impl MigrationTrait for Migration {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .create_table(
+                Table::create()
+                    .table(__Names__::Table)
+                    .if_not_exists()
+                    .col(pk_uuid(__Names__::Id))
+                    .col(uuid(__Names__::OwnerId))
+                    .col(string_len(__Names__::Title, 200))
+                    .col(text_null(__Names__::Description))
+                    .col(timestamp_with_time_zone(__Names__::CreatedAt))
+                    .col(timestamp_with_time_zone(__Names__::UpdatedAt))
+                    .col(integer(__Names__::Version).default(1))
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .create_index(
+                Index::create().name("idx___names___owner_id").table(__Names__::Table).col(__Names__::OwnerId).to_owned(),
+            )
+            .await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager.drop_table(Table::drop().table(__Names__::Table).to_owned()).await
+    }
+}
+
+#[derive(DeriveIden)]
+pub enum __Names__ {
+    Table,
+    Id,
+    OwnerId,
+    Title,
+    Description,
+    CreatedAt,
+    UpdatedAt,
+    Version,
+}

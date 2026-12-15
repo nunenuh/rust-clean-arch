@@ -18,6 +18,7 @@ pub fn build(state: AppState, http: &HttpConfig, rate_limit: &RateLimitConfig) -
         .nest("/api/v1/projects", project::apiv1::router())
         .nest("/api/v1/todos", todo::apiv1::router())
         .nest("/api/v1/users", user::apiv1::router())
+        // new-module: route
         .route("/openapi.json", get(|| async { Json(openapi::spec()) }))
         .fallback(|| async { ApiError::not_found() })
         .method_not_allowed_fallback(|| async { ApiError::method_not_allowed() })

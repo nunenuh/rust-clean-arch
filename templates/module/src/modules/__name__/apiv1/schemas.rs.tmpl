@@ -1,0 +1,73 @@
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+use validator::Validate;
+
+use crate::http::serde::double_option;
+
+use crate::modules::__name__::domain::__Name__;
+use crate::modules::__name__::usecases::Create__Name__Input;
+use crate::shared::domain::PageRequest;
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Create__Name__Req {
+    #[validate(length(min = 1, max = 200))]
+    pub title: String,
+    #[validate(length(max = 2000))]
+    pub description: Option<String>,
+}
+
+impl From<Create__Name__Req> for Create__Name__Input {
+    fn from(r: Create__Name__Req) -> Self {
+        Self { title: r.title, description: r.description }
+    }
+}
+
+/// Omitted fields stay unchanged. `"description": null` clears it.
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Update__Name__Req {
+    #[validate(length(min = 1, max = 200))]
+    pub title: Option<String>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[schema(value_type = Option<String>)]
+    #[validate(length(max = 2000))]
+    pub description: Option<Option<String>>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct __Name__Resp {
+    pub id: Uuid,
+    pub title: String,
+    pub description: Option<String>,
+    pub owner_id: Uuid,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+impl From<__Name__> for __Name__Resp {
+    fn from(p: __Name__) -> Self {
+        Self {
+            id: p.id.0,
+            title: p.title.as_str().to_owned(),
+            description: p.description,
+            owner_id: p.owner_id,
+            created_at: p.created_at,
+            updated_at: p.updated_at,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct PageQuery {
+    pub page: Option<u64>,
+    pub page_size: Option<u64>,
+}
+
+impl From<PageQuery> for PageRequest {
+    fn from(q: PageQuery) -> Self {
+        PageRequest::new(q.page, q.page_size)
+    }
+}

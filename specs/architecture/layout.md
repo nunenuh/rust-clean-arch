@@ -7,6 +7,8 @@ rust-clean-arch/
 ├── Cargo.toml             # [workspace] members: ".", "migration"
 ├── migration/             # SeaORM migration crate (data/migrations.md)
 ├── tests/                 # integration tests (Cargo)
+├── scripts/               # check-layers.sh, new-module.sh, test-new-module.sh
+├── templates/module/      # `make new-module` template (guides/tooling.md)
 └── src/
     ├── main.rs            # app serve | worker | migrate | <module> <command>
     ├── lib.rs             # pub fn build_app(config): for main.rs and integration tests

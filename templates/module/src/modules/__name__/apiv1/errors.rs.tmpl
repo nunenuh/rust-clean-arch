@@ -1,0 +1,17 @@
+use axum::http::StatusCode;
+
+use crate::http::ApiError;
+use crate::modules::__name__::domain::__Name__Error;
+
+impl From<__Name__Error> for ApiError {
+    fn from(e: __Name__Error) -> Self {
+        match e {
+            __Name__Error::NotFound => Self::new(StatusCode::NOT_FOUND, "__NAME___NOT_FOUND", e),
+            __Name__Error::InvalidTitle => Self::new(StatusCode::UNPROCESSABLE_ENTITY, "__NAME___INVALID_TITLE", e),
+            __Name__Error::NotAllowed => Self::new(StatusCode::FORBIDDEN, "__NAME___NOT_ALLOWED", e),
+            __Name__Error::AlreadyExists => Self::new(StatusCode::CONFLICT, "__NAME___ALREADY_EXISTS", e),
+            __Name__Error::Conflict => Self::new(StatusCode::CONFLICT, "__NAME___CONFLICT", e),
+            __Name__Error::Unavailable => Self::internal(e),
+        }
+    }
+}

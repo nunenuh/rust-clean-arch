@@ -1,0 +1,54 @@
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use async_trait::async_trait;
+use uuid::Uuid;
+
+use crate::modules::__name__::domain::{__Name__, __Name__Error, __Name__Id, __Name__Repository};
+use crate::shared::domain::{Page, PageRequest};
+
+/// In-memory repository, tests only (ADR 0017 In-memory repositories are for tests only).
+#[derive(Default)]
+pub(crate) struct Memory__Name__Repository {
+    rows: Mutex<HashMap<__Name__Id, __Name__>>,
+}
+
+#[async_trait]
+impl __Name__Repository for Memory__Name__Repository {
+    async fn insert(&self, p: &__Name__) -> Result<(), __Name__Error> {
+        let mut rows = self.rows.lock().unwrap();
+        if rows.contains_key(&p.id) {
+            return Err(__Name__Error::AlreadyExists);
+        }
+        rows.insert(p.id, p.clone());
+        Ok(())
+    }
+
+    async fn get(&self, id: __Name__Id) -> Result<Option<__Name__>, __Name__Error> {
+        Ok(self.rows.lock().unwrap().get(&id).cloned())
+    }
+
+    async fn update(&self, p: &__Name__) -> Result<__Name__, __Name__Error> {
+        let mut rows = self.rows.lock().unwrap();
+        let slot = rows.get_mut(&p.id).ok_or(__Name__Error::NotFound)?;
+        if slot.version != p.version {
+            return Err(__Name__Error::Conflict);
+        }
+        *slot = __Name__ { version: p.version + 1, ..p.clone() };
+        Ok(slot.clone())
+    }
+
+    async fn delete(&self, id: __Name__Id) -> Result<(), __Name__Error> {
+        self.rows.lock().unwrap().remove(&id);
+        Ok(())
+    }
+
+    async fn list_by_owner(&self, owner_id: Uuid, page: PageRequest) -> Result<Page<__Name__>, __Name__Error> {
+        let mut mine: Vec<__Name__> =
+            self.rows.lock().unwrap().values().filter(|p| p.owner_id == owner_id).cloned().collect();
+        mine.sort_by_key(|p| std::cmp::Reverse((p.created_at, p.id.0)));
+        let total = mine.len() as u64;
+        let items = mine.into_iter().skip(page.offset() as usize).take(page.page_size as usize).collect();
+        Ok(Page { items, total, request: page })
+    }
+}

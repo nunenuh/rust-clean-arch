@@ -1,0 +1,44 @@
+//! Tier: Standard. __Names__ owned by a user. Made by `make new-module`; change it to fit.
+
+use std::sync::Arc;
+
+use crate::shared::Deps;
+
+pub mod apiv1;
+pub mod domain;
+mod repositories;
+pub mod usecases;
+
+/// Everything `__name__`'s inputs (and other modules) need, built once at startup.
+#[derive(Clone)]
+pub struct __Name__State {
+    pub create: Arc<usecases::Create__Name__>,
+    pub get: Arc<usecases::Get__Name__>,
+    pub list: Arc<usecases::List__Names__>,
+    pub update: Arc<usecases::Update__Name__>,
+    pub delete: Arc<usecases::Delete__Name__>,
+}
+
+pub fn build(deps: &Deps) -> __Name__State {
+    let repo: Arc<dyn domain::__Name__Repository> =
+        Arc::new(repositories::Psql__Name__Repository::new(deps.psql.clone()));
+    build_with(repo, deps.clock.clone())
+}
+
+/// Same as `build`, with the repository chosen by the caller (tests use the in-memory one).
+pub(crate) fn build_with(
+    repo: Arc<dyn domain::__Name__Repository>,
+    clock: Arc<dyn crate::shared::domain::Clock>,
+) -> __Name__State {
+    __Name__State {
+        create: Arc::new(usecases::Create__Name__::new(repo.clone(), clock.clone())),
+        get: Arc::new(usecases::Get__Name__::new(repo.clone())),
+        list: Arc::new(usecases::List__Names__::new(repo.clone())),
+        update: Arc::new(usecases::Update__Name__::new(repo.clone(), clock.clone())),
+        delete: Arc::new(usecases::Delete__Name__::new(repo)),
+    }
+}
+
+/// Unit tests
+#[cfg(test)]
+pub(crate) mod tests;

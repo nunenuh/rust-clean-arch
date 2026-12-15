@@ -1,0 +1,129 @@
+use std::fmt;
+
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use uuid::Uuid;
+
+use crate::shared::domain::{Ctx, Page, PageRequest};
+
+// ---------- ids and values ----------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct __Name__Id(pub Uuid);
+
+impl __Name__Id {
+    pub fn generate() -> Self {
+        Self(Uuid::now_v7())
+    }
+}
+
+impl fmt::Display for __Name__Id {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+/// 1–200 characters after trimming.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct __Name__Title(String);
+
+impl __Name__Title {
+    pub const MAX_LEN: usize = 200;
+
+    pub fn parse(raw: &str) -> Result<Self, __Name__Error> {
+        let title = raw.trim();
+        if title.is_empty() || title.chars().count() > Self::MAX_LEN {
+            return Err(__Name__Error::InvalidTitle);
+        }
+        Ok(Self(title.to_owned()))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+// ---------- entity ----------
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct __Name__ {
+    pub id: __Name__Id,
+    pub owner_id: Uuid,
+    pub title: __Name__Title,
+    pub description: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    /// The stored version this entity was read at (1 on create). Repositories bump it on
+    /// every save and refuse a save from an older version, so concurrent edits can't overwrite each other.
+    pub version: i32,
+}
+
+impl __Name__ {
+    pub fn new(owner_id: Uuid, title: __Name__Title, description: Option<String>, now: DateTime<Utc>) -> Self {
+        Self { id: __Name__Id::generate(), owner_id, title, description, created_at: now, updated_at: now, version: 1 }
+    }
+
+    /// Returns whether anything changed; `updated_at` moves only then.
+    pub fn apply(&mut self, patch: __Name__Patch, now: DateTime<Utc>) -> bool {
+        let before = (self.title.clone(), self.description.clone());
+        if let Some(title) = patch.title {
+            self.title = title;
+        }
+        if let Some(description) = patch.description {
+            self.description = description;
+        }
+        let changed = (&self.title, &self.description) != (&before.0, &before.1);
+        if changed {
+            self.updated_at = now;
+        }
+        changed
+    }
+}
+
+/// Fields to change. `description: Some(None)` clears it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct __Name__Patch {
+    pub title: Option<__Name__Title>,
+    pub description: Option<Option<String>>,
+}
+
+// ---------- policy ----------
+
+/// Owners and admins may see and change a __name__.
+/// Others get `NotFound`, so they can't learn which ids exist.
+pub fn can_access(ctx: &Ctx, __name__: &__Name__) -> Result<(), __Name__Error> {
+    if ctx.is_admin() || ctx.user_id() == Some(__name__.owner_id) { Ok(()) } else { Err(__Name__Error::NotFound) }
+}
+
+// ---------- errors ----------
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum __Name__Error {
+    #[error("__name__ not found")]
+    NotFound,
+    #[error("__name__ title must be 1 to 200 characters")]
+    InvalidTitle,
+    #[error("only a logged-in user can do this")]
+    NotAllowed,
+    #[error("__name__ was changed by someone else; reload and try again")]
+    Conflict,
+    #[error("__name__ already exists")]
+    AlreadyExists,
+    #[error("storage unavailable")]
+    Unavailable,
+}
+
+// ---------- outputs ----------
+
+#[async_trait]
+pub trait __Name__Repository: Send + Sync {
+    /// `AlreadyExists` if a __name__ with this id is stored already.
+    async fn insert(&self, __name__: &__Name__) -> Result<(), __Name__Error>;
+    async fn get(&self, id: __Name__Id) -> Result<Option<__Name__>, __Name__Error>;
+    /// Saves only if the stored row is still at `__name__.version`; returns it with the new version.
+    /// Missing row: `NotFound`. Changed since it was read: `Conflict`.
+    async fn update(&self, __name__: &__Name__) -> Result<__Name__, __Name__Error>;
+    async fn delete(&self, id: __Name__Id) -> Result<(), __Name__Error>;
+    /// Newest first (ties broken by id).
+    async fn list_by_owner(&self, owner_id: Uuid, page: PageRequest) -> Result<Page<__Name__>, __Name__Error>;
+}

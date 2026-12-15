@@ -5,3 +5,4 @@ pub mod health; // Basic
 pub mod project; // Standard
 pub mod todo; // Standard
 pub mod user; // Rich
+// new-module: mod (keep this line; `make new-module` adds modules above it)
