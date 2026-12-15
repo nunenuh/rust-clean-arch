@@ -17,10 +17,11 @@ pub fn propagate_request_id() -> PropagateRequestIdLayer {
     PropagateRequestIdLayer::new(HeaderName::from_static(REQUEST_ID_HEADER))
 }
 
-/// Drop a client-sent request id that is too long or has odd characters, so `set_request_id`
+/// Drop a client-sent request id that is too long, has odd characters or is sent twice, so `set_request_id`
 /// makes a new one. It ends up in logs; this keeps log lines short and free of injected text.
 pub async fn drop_bad_request_id(mut req: Request) -> Request {
-    let bad = req.headers().get(REQUEST_ID_HEADER).is_some_and(|v| !is_valid(v.as_bytes()));
+    let values = req.headers().get_all(REQUEST_ID_HEADER);
+    let bad = values.iter().count() > 1 || values.iter().any(|v| !is_valid(v.as_bytes()));
     if bad {
         req.headers_mut().remove(REQUEST_ID_HEADER);
     }

@@ -17,9 +17,15 @@ snake='^[a-z][a-z0-9]*(_[a-z0-9]+)*$'
 [[ $name =~ $snake ]] || die "usage: scripts/new-module.sh <name> [plural]  (singular snake_case, e.g. note or line_item)"
 [[ $plural =~ $snake ]] || die "plural must be snake_case: $plural"
 [[ $name != "$plural" ]] || die "name and plural must differ"
-case " as async await box break const crate dyn else enum fn for if impl in let loop match mod move mut pub ref return self static struct super trait type use where while common tests " in
-    *" $name "* | *" $plural "*) die "'$name' or '$plural' is a reserved word" ;;
-esac
+# Rust keywords, our own names, and every dependency crate (a module named `uuid` would shadow the crate).
+deps=$(sed -nE 's/^([A-Za-z0-9_-]+) *=.*/\1/p' Cargo.toml migration/Cargo.toml | tr '-' '_' | tr '\n' ' ')
+reserved=" as async await box break const crate dyn else enum fn for if impl in let loop match mod move mut pub ref
+    return self static struct super trait type use where while abstract become do final gen macro override priv try
+    typeof unsized virtual yield std core alloc app migration common tests $deps "
+reserved=" $(tr -s ' \n' '  ' <<<"$reserved") "
+for word in "$name" "$plural"; do
+    [[ $reserved != *" $word "* ]] || die "'$word' is a Rust keyword or a crate name; pick another"
+done
 [[ ! -e src/modules/$name ]] || die "src/modules/$name already exists"
 [[ ! -e src/dbase/psql/models/$name.rs ]] || die "src/dbase/psql/models/$name.rs already exists"
 [[ ! -e tests/${name}_api_test.rs ]] || die "tests/${name}_api_test.rs already exists"
@@ -60,9 +66,14 @@ insert() { # <file> <marker> <line>
         { print }' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
     echo "  wired   $1"
 }
-# add <name> to `use crate::modules::{...};`, kept sorted
+# add <name> to `use crate::modules::{...};` (one line or wrapped by rustfmt), kept sorted
 use_module() {
-    perl -pi -e 's/^use crate::modules::\{([^}]*)\};/"use crate::modules::{" . join(", ", sort(split(m{,\s*}, $1), "'"$name"'")) . "};"/e' "$1"
+    NAME_TO_ADD=$name perl -0777 -pi -e '
+        s#^use crate::modules::\{([^\}]*)\};#
+            my @m = grep { length } split /[\s,]+/, $1;
+            "use crate::modules::{" . join(", ", sort(@m, $ENV{NAME_TO_ADD})) . "};"
+        #me or die "no `use crate::modules::{...};` in $ARGV\n";
+    ' "$1"
 }
 
 insert src/modules/mod.rs mod "pub mod $name; // Standard"

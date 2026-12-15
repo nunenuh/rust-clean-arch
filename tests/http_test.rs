@@ -76,3 +76,13 @@ async fn cors_allows_only_configured_origins() {
     assert!(other.headers().get(header::ACCESS_CONTROL_ALLOW_ORIGIN).is_none());
     app.cleanup().await;
 }
+
+#[tokio::test]
+async fn a_request_id_sent_twice_is_replaced() {
+    let Some(app) = TestApp::spawn().await else { return };
+    let req =
+        Request::get("/health").header("x-request-id", "good").header("x-request-id", "bad id").body(Body::empty());
+    let res = app.send(req.unwrap()).await;
+    assert_eq!(res.headers()["x-request-id"].len(), 36, "a fresh uuid");
+    app.cleanup().await;
+}

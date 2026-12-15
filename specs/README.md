@@ -49,7 +49,7 @@ These are rules, not feature descriptions.
 | Standard | `src/modules/todo/` | entity rules (start/stop/done), shared step, calling another module (ADR 0006 Calls between modules) |
 | Standard | `src/modules/auth/` | login, rotating refresh tokens with reuse detection, logout; a write pair in one transaction (ADR 0008 Transactions); calls `user` through `UserDirectory` |
 | Standard + `events/` | `src/modules/project/events/` | reacting to another module's event (`user.registered` → Inbox project), idempotent by a fixed id |
-| Template | `templates/module/` | `make new-module NAME=note`: a Standard module generated, wired in and tested (CI generates two and runs their tests) |
+| Template | `templates/module/` | `make new-module NAME=note`: a Standard module generated, wired in and tested (CI generates five and runs their tests) |
 | Rich | `src/modules/user/` | every part a folder, `usecases/steps/` and `usecases/admin/`, policies, Argon2 hashing service, `cli/` input (`app user create-admin`), `jobs/` input, outbox messages saved with the user, mailer (SMTP or log) |
 
 ## Not proven in code yet
