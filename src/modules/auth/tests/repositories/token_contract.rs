@@ -8,10 +8,11 @@ use super::token_memory::MemoryRefreshTokenRepository;
 use crate::dbase::tests::test_db::TestDb;
 use crate::modules::auth::domain::{RefreshToken, RefreshTokenRepository, TokenHash};
 use crate::modules::auth::repositories::PsqlRefreshTokenRepository;
+use crate::modules::auth::tests::fakes::rules;
 
 fn token(user_id: Uuid, family_id: Uuid, hash: &str) -> RefreshToken {
     let now = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
-    RefreshToken::new(user_id, family_id, TokenHash(hash.into()), now, Duration::days(30))
+    RefreshToken::new(user_id, (family_id, now), TokenHash(hash.into()), now, &rules())
 }
 
 async fn run_contract(repo: &dyn RefreshTokenRepository, user_id: Uuid) {
@@ -41,6 +42,14 @@ async fn run_contract(repo: &dyn RefreshTokenRepository, user_id: Uuid) {
     assert_eq!(repo.find_by_hash(&TokenHash("other".into())).await.unwrap().unwrap().revoked_at, None);
     // a revoked token can't be rotated
     assert!(!repo.rotate(&second, &third, now).await.unwrap());
+
+    // two refreshes of the same token at once: exactly one wins
+    let race = Uuid::now_v7();
+    let live = token(user_id, race, "race");
+    repo.insert(&live).await.unwrap();
+    let (a, b) = (token(user_id, race, "race-a"), token(user_id, race, "race-b"));
+    let (ra, rb) = tokio::join!(repo.rotate(&live, &a, now), repo.rotate(&live, &b, now));
+    assert_eq!([ra.unwrap(), rb.unwrap()].iter().filter(|won| **won).count(), 1);
 }
 
 #[tokio::test]

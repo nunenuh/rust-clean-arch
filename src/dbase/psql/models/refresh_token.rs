@@ -7,6 +7,7 @@ pub struct Model {
     pub id: Uuid,
     pub user_id: Uuid,
     pub family_id: Uuid,
+    pub session_started_at: DateTimeUtc,
     #[sea_orm(unique)]
     pub token_hash: String,
     pub created_at: DateTimeUtc,

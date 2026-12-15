@@ -33,7 +33,11 @@ pub fn build(deps: &Deps, user: &UserState) -> AuthState {
         )),
         secrets: Arc::new(services::RandomSecrets),
     };
-    build_with(outputs, deps.clock.clone(), Duration::days(jwt.refresh_ttl_days))
+    let rules = domain::SessionRules {
+        refresh_ttl: Duration::days(jwt.refresh_ttl_days),
+        session_max_age: Duration::days(jwt.session_max_days),
+    };
+    build_with(outputs, deps.clock.clone(), rules)
 }
 
 /// Everything `auth` calls out to.
@@ -45,18 +49,20 @@ pub(crate) struct Outputs {
 }
 
 /// Same as `build`, with outputs chosen by the caller (tests use fakes).
-pub(crate) fn build_with(out: Outputs, clock: Arc<dyn Clock>, refresh_ttl: Duration) -> AuthState {
-    let sessions = usecases::Sessions {
-        tokens: out.tokens.clone(),
-        access: out.access,
-        secrets: out.secrets.clone(),
-        clock: clock.clone(),
-        refresh_ttl,
-    };
+pub(crate) fn build_with(out: Outputs, clock: Arc<dyn Clock>, rules: domain::SessionRules) -> AuthState {
+    use usecases::*;
+    let Outputs { users, tokens, access, secrets } = out;
     AuthState {
-        login: Arc::new(usecases::Login::new(out.users.clone(), sessions.clone())),
-        refresh: Arc::new(usecases::Refresh::new(out.users, sessions)),
-        logout: Arc::new(usecases::Logout::new(out.tokens, out.secrets, clock)),
+        login: Arc::new(Login::new(
+            users.clone(),
+            tokens.clone(),
+            access.clone(),
+            secrets.clone(),
+            clock.clone(),
+            rules,
+        )),
+        refresh: Arc::new(Refresh::new(users, tokens.clone(), access, secrets.clone(), clock.clone(), rules)),
+        logout: Arc::new(Logout::new(tokens, secrets, clock)),
     }
 }
 

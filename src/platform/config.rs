@@ -23,6 +23,9 @@ pub struct JwtConfig {
     pub access_ttl_minutes: i64,
     #[serde(default = "default_refresh_ttl")]
     pub refresh_ttl_days: i64,
+    /// A session ends this long after login, however often it refreshes.
+    #[serde(default = "default_session_max")]
+    pub session_max_days: i64,
 }
 
 /// Per client IP, on login, refresh, logout and register: `burst` calls at once,
@@ -74,6 +77,9 @@ fn default_access_ttl() -> i64 {
 }
 fn default_refresh_ttl() -> i64 {
     30
+}
+fn default_session_max() -> i64 {
+    90
 }
 fn default_burst() -> u32 {
     10

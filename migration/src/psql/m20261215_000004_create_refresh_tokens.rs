@@ -17,6 +17,8 @@ impl MigrationTrait for Migration {
                     .col(uuid(RefreshTokens::UserId))
                     // All tokens from one login share a family; reuse of a spent token revokes the family.
                     .col(uuid(RefreshTokens::FamilyId))
+                    // When the family's login happened: caps the session's age.
+                    .col(timestamp_with_time_zone(RefreshTokens::SessionStartedAt))
                     // SHA-256 of the secret; the secret itself is never stored.
                     .col(string_len_uniq(RefreshTokens::TokenHash, 64))
                     .col(timestamp_with_time_zone(RefreshTokens::CreatedAt))
@@ -55,6 +57,7 @@ pub enum RefreshTokens {
     Id,
     UserId,
     FamilyId,
+    SessionStartedAt,
     TokenHash,
     CreatedAt,
     ExpiresAt,

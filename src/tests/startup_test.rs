@@ -17,6 +17,7 @@ fn deps() -> Deps {
             secret: SecretString::from("startup-test-key-0123456789abcdefgh"),
             access_ttl_minutes: 15,
             refresh_ttl_days: 30,
+            session_max_days: 90,
         },
         http: HttpConfig::default(),
         log: LogConfig::default(),

@@ -21,7 +21,8 @@ async fn refresh(app: &TestApp, token: &Value) -> (StatusCode, Value) {
 
 #[tokio::test]
 async fn login_refresh_reuse_and_logout() {
-    let Some(app) = TestApp::spawn().await else { return };
+    // more calls than the default burst: lift the limit so this test checks only sessions
+    let Some(app) = TestApp::spawn_with(&[("RATE_LIMIT__BURST", "100")]).await else { return };
     let first = register_and_login(&app).await;
     assert_eq!(first["token_type"], "Bearer");
     assert_eq!(first["expires_in"], 900);

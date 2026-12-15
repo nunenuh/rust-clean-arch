@@ -49,7 +49,9 @@ pub struct Deps {
 }
 ```
 
-Add a field only when a second module needs it (e.g. a mailer when `user` and `auth` both send email).
+Add a field only when a second module needs it (e.g. a mailer when `user` and `auth` both send email),
+or when it is the same resource as a field already there (`access_tokens` is the key behind `token_verifier`;
+building a second copy in `auth` would duplicate the secret check).
 
 ## build and build_with
 

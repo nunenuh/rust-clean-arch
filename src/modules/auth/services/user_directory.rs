@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::modules::auth::domain::{Account, AuthError, UserDirectory};
 use crate::modules::user::domain::{UserError, UserId};
 use crate::modules::user::usecases::{CheckPassword, CheckPasswordInput, GetUser};
-use crate::shared::domain::Ctx;
+use crate::shared::domain::{Actor, Ctx};
 
 /// Implements `auth`'s `UserDirectory` with `user`'s public usecases.
 pub struct UserDirectoryAdapter {
@@ -31,9 +31,11 @@ impl UserDirectory for UserDirectoryAdapter {
         }
     }
 
-    async fn get(&self, id: Uuid) -> Result<Option<Account>, AuthError> {
-        // Refresh has no logged-in user yet: the app reads the account on the token's behalf.
-        match self.get_user.execute(&Ctx::system(), UserId(id)).await {
+    async fn get(&self, ctx: &Ctx, id: Uuid) -> Result<Option<Account>, AuthError> {
+        // The caller has no access token yet; the refresh token is the proof. The app reads the
+        // account on its behalf, keeping the request id so logs still join up.
+        let app = Ctx::new(Actor::System, ctx.request_id.clone());
+        match self.get_user.execute(&app, UserId(id)).await {
             Ok(u) => Ok(Some(Account { id: u.id.0, role: u.role })),
             Err(UserError::NotFound) => Ok(None),
             Err(e) => Err(unexpected(e)),

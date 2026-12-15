@@ -7,7 +7,9 @@ use chrono::{DateTime, Duration, Utc};
 use uuid::Uuid;
 
 use super::repositories::token_memory::MemoryRefreshTokenRepository;
-use crate::modules::auth::domain::{AccessTokenIssuer, Account, AuthError, SecretGenerator, TokenHash, UserDirectory};
+use crate::modules::auth::domain::{
+    AccessTokenIssuer, Account, AuthError, SecretGenerator, SessionRules, TokenHash, UserDirectory,
+};
 use crate::modules::auth::{AuthState, Outputs, build_with};
 use crate::shared::domain::{Ctx, Role};
 use crate::shared::tests::fakes::FixedClock;
@@ -35,7 +37,7 @@ impl UserDirectory for FakeDirectory {
         }
     }
 
-    async fn get(&self, id: Uuid) -> Result<Option<Account>, AuthError> {
+    async fn get(&self, _ctx: &Ctx, id: Uuid) -> Result<Option<Account>, AuthError> {
         Ok(self.accounts.lock().unwrap().values().find(|a| a.id == id).copied())
     }
 }
@@ -63,6 +65,11 @@ impl SecretGenerator for CountingSecrets {
     }
 }
 
+/// 30-day tokens, 90-day sessions.
+pub(crate) fn rules() -> SessionRules {
+    SessionRules { refresh_ttl: Duration::days(30), session_max_age: Duration::days(90) }
+}
+
 pub(crate) struct World {
     pub(crate) state: AuthState,
     pub(crate) users: Arc<FakeDirectory>,
@@ -78,6 +85,6 @@ pub(crate) fn world() -> World {
         access: Arc::new(FakeAccess),
         secrets: Arc::new(CountingSecrets::default()),
     };
-    let state = build_with(outputs, clock.clone(), Duration::days(30));
+    let state = build_with(outputs, clock.clone(), rules());
     World { state, users, clock }
 }

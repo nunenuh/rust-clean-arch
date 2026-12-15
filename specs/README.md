@@ -66,7 +66,7 @@ Small, deliberate shortcuts. Fix them before production use:
 - a client-sent `x-request-id` is used as-is (not length-checked)
 - `#[instrument]` on usecases records `request_id` but not the actor
 - a test that panics leaves its temporary Postgres database behind
-- `specs/guides/security.md` "Accepted risks": register reveals taken emails, admin demotion race
+- `specs/guides/security.md` "Accepted risks": register reveals taken emails, admin demotion race, no per-account login limit, refresh tokens not purged yet
 
 ## Open decisions
 

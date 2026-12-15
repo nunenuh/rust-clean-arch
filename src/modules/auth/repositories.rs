@@ -56,14 +56,21 @@ impl RefreshTokenRepository for PsqlRefreshTokenRepository {
     }
 
     async fn revoke_family(&self, family_id: Uuid, now: DateTime<Utc>) -> Result<(), AuthError> {
-        refresh_token::Entity::update_many()
-            .col_expr(refresh_token::Column::RevokedAt, Expr::value(now))
-            .filter(refresh_token::Column::FamilyId.eq(family_id))
-            .filter(refresh_token::Column::RevokedAt.is_null())
-            .exec(&self.db)
-            .await
-            .map_err(db_err)?;
-        Ok(())
+        // A `rotate` that commits while this runs adds a token this statement can't see yet.
+        // Each new statement sees it, so repeat until nothing is left (`rotate` can no longer
+        // succeed once its old token is revoked, so this ends).
+        loop {
+            let revoked = refresh_token::Entity::update_many()
+                .col_expr(refresh_token::Column::RevokedAt, Expr::value(now))
+                .filter(refresh_token::Column::FamilyId.eq(family_id))
+                .filter(refresh_token::Column::RevokedAt.is_null())
+                .exec(&self.db)
+                .await
+                .map_err(db_err)?;
+            if revoked.rows_affected == 0 {
+                return Ok(());
+            }
+        }
     }
 }
 
@@ -74,6 +81,7 @@ fn from_row(m: refresh_token::Model) -> RefreshToken {
         id: m.id,
         user_id: m.user_id,
         family_id: m.family_id,
+        session_started_at: m.session_started_at,
         token_hash: TokenHash(m.token_hash),
         created_at: m.created_at,
         expires_at: m.expires_at,
@@ -87,6 +95,7 @@ fn to_active(t: &RefreshToken) -> refresh_token::ActiveModel {
         id: Set(t.id),
         user_id: Set(t.user_id),
         family_id: Set(t.family_id),
+        session_started_at: Set(t.session_started_at),
         token_hash: Set(t.token_hash.0.clone()),
         created_at: Set(t.created_at),
         expires_at: Set(t.expires_at),
