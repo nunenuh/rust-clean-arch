@@ -2,7 +2,7 @@
 
 1. Pick the tier (`architecture/tiers.md`). Usually **Basic** or **Standard**.
    Copy the shape of the reference module for that tier: `src/modules/health/` (Basic), `src/modules/project/` or `src/modules/todo/` (Standard).
-2. Run `just new-module <name> <tier>` (`guides/tooling.md`), then register it in `src/modules/mod.rs`.
+2. Run `make new-module` (not built yet; copy the reference module) (`guides/tooling.md`), then register it in `src/modules/mod.rs`.
 3. **domain**: entity, errors, and one trait per output the module needs.
 4. **usecases**: one usecase per user action, following the 7 phases (`architecture/layers.md`).
 5. **repositories**: implement the repository trait. Start with one backend.

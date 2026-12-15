@@ -1,4 +1,5 @@
 # Local Postgres for development and tests. Bound to localhost only.
+# `make db-up` starts only Postgres. `docker compose --profile app up --build` also runs the app.
 services:
   psql:
     image: postgres:17-alpine
@@ -15,6 +16,32 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+
+  # Applies migrations, then exits. `app` starts after it succeeds.
+  migrate:
+    profiles: [app]
+    build: .
+    image: rust-clean-arch:local
+    command: ["migrate"]
+    environment: &app-env
+      PSQL_URL: postgres://app:app@psql:5432/app
+      # Read from .env (never commit it). The app refuses to start without 32+ random bytes:
+      #   JWT__SECRET=$(openssl rand -base64 48)
+      JWT__SECRET: ${JWT__SECRET:-}
+    depends_on:
+      psql:
+        condition: service_healthy
+
+  app:
+    profiles: [app]
+    image: rust-clean-arch:local
+    command: ["serve"]
+    environment: *app-env
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   psql-data:

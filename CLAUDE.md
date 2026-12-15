@@ -19,10 +19,11 @@ Copy the shape of the reference module for the tier you build:
 
 ## Commands
 
-cargo lives in `~/.cargo/bin`. `just` is optional; the recipes in `justfile` are plain cargo commands.
+cargo lives in `~/.cargo/bin`. Tasks are in the `Makefile` (`make help`).
 
-- `just db-up`: Postgres on 127.0.0.1:55488
-- `just test-db`: all tests, including Postgres
-- `just lint`: fmt, clippy `-D warnings`, `scripts/check-layers.sh`
+- `make db-up`: Postgres on 127.0.0.1:55488
+- `make test-db`: all tests, including Postgres
+- `make lint`: fmt, clippy `-D warnings`, `scripts/check-layers.sh`
+- `make up`: run the app in Docker (`specs/guides/deploy.md`)
 
-Done means `just lint` and `just test-db` both pass.
+Done means `make lint` and `make test-db` both pass. If you change `Dockerfile`, also run `make docker-build`.
