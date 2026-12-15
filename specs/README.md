@@ -47,13 +47,12 @@ These are rules, not feature descriptions.
 | Basic | `src/modules/health/` | smallest full module: domain, usecase, repository, apiv1, tests |
 | Standard | `src/modules/project/` | CRUD, value object, policy, pagination, contract tests on memory + Postgres |
 | Standard | `src/modules/todo/` | entity rules (start/stop/done), shared step, calling another module (ADR 0006 Calls between modules) |
+| Standard | `src/modules/auth/` | login, rotating refresh tokens with reuse detection, logout; a write pair in one transaction (ADR 0008 Transactions); calls `user` through `UserDirectory` |
 | Rich | `src/modules/user/` | every part a folder, `usecases/steps/` and `usecases/admin/`, policies, Argon2 hashing service, `cli/` input (`app user create-admin`) |
 
 ## Not proven in code yet
 
 These rules are written but have no reference code. Build them with care and update the specs:
-- `auth` module: login, refresh tokens, logout
-- rate limiting
 - events, outbox, job queue, `worker` command, module `jobs/` and `events/` inputs
 - mailer
 - module templates (`make new-module`)

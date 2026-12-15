@@ -45,6 +45,7 @@ pub struct Deps {
     pub psql: DatabaseConnection,
     pub clock: Arc<dyn Clock>,
     pub token_verifier: Arc<dyn TokenVerifier>,
+    pub access_tokens: Arc<JwtHs256>,   // same key; only `auth` issues with it
 }
 ```
 

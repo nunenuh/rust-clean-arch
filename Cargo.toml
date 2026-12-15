@@ -40,6 +40,8 @@ uuid = { version = "1", features = ["v7", "serde"] }
 validator = { version = "0.21", features = ["derive"] }
 argon2 = "0.5"
 password-hash = { version = "0.5", features = ["getrandom"] }
+sha2 = "0.10"
+tower_governor = { version = "0.8", default-features = false, features = ["axum"] }
 
 [dev-dependencies]
 http-body-util = "0.1"

@@ -41,7 +41,10 @@ async fn serve(config: Config) -> anyhow::Result<()> {
     let app = app::build_app(config).await?;
     let listener = tokio::net::TcpListener::bind(&addr).await.with_context(|| format!("bind {addr}"))?;
     tracing::info!(%addr, "listening");
-    axum::serve(listener, app).with_graceful_shutdown(platform::shutdown::signal()).await?;
+    // Connect info gives the rate limiter each client's IP.
+    axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>())
+        .with_graceful_shutdown(platform::shutdown::signal())
+        .await?;
     Ok(())
 }
 

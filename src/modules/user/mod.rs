@@ -18,6 +18,8 @@ pub mod usecases;
 pub struct UserState {
     pub register: Arc<usecases::RegisterUser>,
     pub get_me: Arc<usecases::GetMe>,
+    pub get_user: Arc<usecases::GetUser>,
+    pub check_password: Arc<usecases::CheckPassword>,
     pub create_admin: Arc<usecases::CreateAdmin>,
     pub list: Arc<usecases::admin::ListUsers>,
     pub change_role: Arc<usecases::admin::ChangeRole>,
@@ -39,6 +41,8 @@ pub(crate) fn build_with(
     UserState {
         register: Arc::new(RegisterUser::new(users.clone(), hasher.clone(), clock.clone())),
         get_me: Arc::new(GetMe::new(users.clone())),
+        get_user: Arc::new(GetUser::new(users.clone())),
+        check_password: Arc::new(CheckPassword::new(users.clone(), hasher.clone())),
         create_admin: Arc::new(CreateAdmin::new(users.clone(), hasher, clock.clone())),
         list: Arc::new(admin::ListUsers::new(users.clone())),
         change_role: Arc::new(admin::ChangeRole::new(users, clock)),

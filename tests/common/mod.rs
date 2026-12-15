@@ -3,12 +3,15 @@
 #![allow(dead_code)]
 
 use std::collections::HashMap;
+use std::net::SocketAddr;
 
 use app::platform::Config;
 use app::shared::domain::Role;
 use app::shared::services::JwtHs256;
+use axum::Extension;
 use axum::Router;
 use axum::body::Body;
+use axum::extract::ConnectInfo;
 use axum::http::{Request, StatusCode, header};
 use chrono::{Duration, Utc};
 use http_body_util::BodyExt;
@@ -30,6 +33,11 @@ pub struct TestApp {
 
 impl TestApp {
     pub async fn spawn() -> Option<Self> {
+        Self::spawn_with(&[]).await
+    }
+
+    /// Same, with extra env settings, e.g. `[("RATE_LIMIT__BURST", "3")]`.
+    pub async fn spawn_with(extra: &[(&str, &str)]) -> Option<Self> {
         let Ok(base) = std::env::var("TEST_PSQL_URL") else {
             eprintln!("skipped: set TEST_PSQL_URL to run integration tests");
             return None;
@@ -44,10 +52,15 @@ impl TestApp {
 
         let env: HashMap<String, String> = [("PSQL_URL", url.as_str()), ("JWT__SECRET", JWT_SECRET)]
             .iter()
+            .chain(extra)
             .map(|(k, v)| ((*k).into(), (*v).into()))
             .collect();
         let config = Config::from_source(config::Environment::default().separator("__").source(Some(env))).unwrap();
-        let router = app::build_app(config.clone()).await.unwrap();
+        // `serve` gets the client IP from the socket; tests have no socket, so give every request one.
+        let router = app::build_app(config.clone())
+            .await
+            .unwrap()
+            .layer(Extension(ConnectInfo(SocketAddr::from(([10, 0, 0, 1], 4000)))));
         Some(Self { router, config, admin_url: base, db_name })
     }
 

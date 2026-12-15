@@ -12,6 +12,8 @@ pub struct Config {
     pub http: HttpConfig,
     #[serde(default)]
     pub log: LogConfig,
+    #[serde(default)]
+    pub rate_limit: RateLimitConfig,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -19,6 +21,24 @@ pub struct JwtConfig {
     pub secret: SecretString,
     #[serde(default = "default_access_ttl")]
     pub access_ttl_minutes: i64,
+    #[serde(default = "default_refresh_ttl")]
+    pub refresh_ttl_days: i64,
+}
+
+/// Per client IP, on login, refresh, logout and register: `burst` calls at once,
+/// then one more every `refill_seconds`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RateLimitConfig {
+    #[serde(default = "default_burst")]
+    pub burst: u32,
+    #[serde(default = "default_refill_seconds")]
+    pub refill_seconds: u64,
+}
+
+impl Default for RateLimitConfig {
+    fn default() -> Self {
+        Self { burst: default_burst(), refill_seconds: default_refill_seconds() }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -51,6 +71,15 @@ impl Default for LogConfig {
 
 fn default_access_ttl() -> i64 {
     15
+}
+fn default_refresh_ttl() -> i64 {
+    30
+}
+fn default_burst() -> u32 {
+    10
+}
+fn default_refill_seconds() -> u64 {
+    6
 }
 fn default_host() -> String {
     "127.0.0.1".into()

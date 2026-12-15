@@ -57,7 +57,7 @@ http/
 ├── error.rs         # common error body + codes
 ├── response.rs      # Envelope<T>, ListEnvelope<T>
 ├── extractors/      # current_user.rs (CurrentUser, PublicCtx), json.rs (ValidatedJson), parts.rs (Path, Query)
-├── middleware/      # request_id.rs, trace.rs  (rate_limit.rs added with auth)
+├── middleware/      # request_id.rs, trace.rs, rate_limit.rs
 ├── openapi.rs
 └── tests/
 ```

@@ -8,6 +8,8 @@ pub enum UserError {
     InvalidEmail,
     #[error("password must be 8 to 128 characters")]
     InvalidPassword,
+    #[error("wrong email or password")]
+    InvalidCredentials,
     #[error("you are not allowed to do this")]
     NotAllowed,
     #[error("you cannot change your own role")]

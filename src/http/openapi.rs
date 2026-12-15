@@ -1,6 +1,6 @@
 use utoipa::OpenApi;
 
-use crate::modules::{health, project, todo, user};
+use crate::modules::{auth, health, project, todo, user};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -23,6 +23,7 @@ impl utoipa::Modify for BearerAuth {
 /// The whole API spec: root + every module's `ApiDoc`. Served at `/openapi.json`.
 pub fn spec() -> utoipa::openapi::OpenApi {
     let mut doc = RootDoc::openapi();
+    doc.merge(auth::apiv1::ApiDoc::openapi());
     doc.merge(health::apiv1::ApiDoc::openapi());
     doc.merge(project::apiv1::ApiDoc::openapi());
     doc.merge(todo::apiv1::ApiDoc::openapi());
