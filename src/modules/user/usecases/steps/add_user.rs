@@ -17,6 +17,7 @@ pub(in crate::modules::user::usecases) async fn add_user(
     if users.find_by_email(&email).await?.is_some() {
         return Err(UserError::EmailTaken);
     }
+    // 3. decide: nothing beyond the checks above
     // 4. compute
     let hash = hasher.hash(&password).await?;
     // 5. write

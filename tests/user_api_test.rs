@@ -55,8 +55,7 @@ async fn only_admins_manage_users() {
     let (_, body) = register(&app, "member@x.io").await;
     let member_id = id_of(&body);
     let member = app.token_for(member_id, Role::Member);
-    let admin_id = Uuid::now_v7();
-    let admin = app.token_for(admin_id, Role::Admin);
+    let admin = app.admin_token().await;
 
     let (status, body) = app.call("GET", "/api/v1/users", Some(&member), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -64,7 +63,7 @@ async fn only_admins_manage_users() {
 
     let (status, body) = app.call("GET", "/api/v1/users", Some(&admin), None).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["pagination"]["total_item"], 1);
+    assert_eq!(body["pagination"]["total_item"], 2, "the member and the admin");
 
     let uri = format!("/api/v1/users/{member_id}/role");
     let (status, body) = app.call("PATCH", &uri, Some(&admin), Some(json!({"role": "admin"}))).await;
@@ -73,6 +72,11 @@ async fn only_admins_manage_users() {
 
     let (status, _) = app.call("PATCH", &uri, Some(&admin), Some(json!({"role": "owner"}))).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // a token that claims admin is not enough: the stored account must be one
+    let forged = app.token_for(Uuid::now_v7(), Role::Admin);
+    let (status, _) = app.call("GET", "/api/v1/users", Some(&forged), None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
 
     app.cleanup().await;
 }

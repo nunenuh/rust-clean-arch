@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
-use crate::modules::user::domain::{User, UserError, UserRepository, can_manage_users};
+use crate::modules::user::domain::{User, UserError, UserRepository};
+use crate::modules::user::usecases::steps::require_admin;
 use crate::shared::domain::{Ctx, Page, PageRequest};
 
 pub struct ListUsers {
@@ -14,7 +15,7 @@ impl ListUsers {
 
     #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
     pub async fn execute(&self, ctx: &Ctx, page: PageRequest) -> Result<Page<User>, UserError> {
-        can_manage_users(ctx)?;
+        require_admin(&*self.users, ctx).await?;
         self.users.list(page).await
     }
 }

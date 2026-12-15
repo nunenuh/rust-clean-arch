@@ -7,7 +7,20 @@ fn trims_and_lower_cases() {
 
 #[test]
 fn rejects_malformed() {
-    for bad in ["", "ann", "@x.io", "ann@", "ann@x", "ann@.io", "ann@x.", "a b@x.io", "a@b@x.io"] {
+    for bad in [
+        "",
+        "ann",
+        "@x.io",
+        "ann@",
+        "ann@x",
+        "ann@.io",
+        "ann@x.",
+        "a b@x.io",
+        "a@b@x.io",
+        "\"a\"@x.io",
+        "a\u{7}@x.io",
+        "ïnn@x.io",
+    ] {
         assert_eq!(Email::parse(bad), Err(UserError::InvalidEmail), "{bad:?}");
     }
 }

@@ -25,3 +25,12 @@ impl PasswordHasher for FakeHasher {
 pub(crate) fn state() -> UserState {
     build_with(Arc::new(MemoryUserRepository::default()), Arc::new(FakeHasher), Arc::new(FixedClock::at(2026, 1, 1)))
 }
+
+/// Creates a stored admin and returns a context for them.
+pub(crate) async fn stored_admin(state: &UserState, email: &str) -> crate::shared::domain::Ctx {
+    use crate::modules::user::usecases::CreateAdminInput;
+    use crate::shared::domain::Ctx;
+    let input = CreateAdminInput { email: email.into(), password: "long-enough".into() };
+    let admin = state.create_admin.execute(&Ctx::system(), input).await.unwrap();
+    crate::shared::tests::fakes::admin_ctx(admin.id.0)
+}

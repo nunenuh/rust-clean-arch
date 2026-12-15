@@ -37,6 +37,9 @@ printf '%s\n' "$ADMIN_PASSWORD" | docker compose -p rust-clean-arch --profile ap
 
 Locally: `printf '%s\n' "$ADMIN_PASSWORD" | cargo run -- user create-admin --email admin@example.com`.
 
+- Create the first admin **before** the app is reachable, or someone can register that email first.
+- Pipe the password in. Typed at a terminal it is echoed.
+
 ## Rules
 
 | Rule | Why |

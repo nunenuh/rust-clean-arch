@@ -23,6 +23,7 @@ const JWT_SECRET: &str = "integration-test-key-0123456789abcdefgh";
 
 pub struct TestApp {
     router: Router,
+    config: Config,
     admin_url: String,
     db_name: String,
 }
@@ -46,8 +47,8 @@ impl TestApp {
             .map(|(k, v)| ((*k).into(), (*v).into()))
             .collect();
         let config = Config::from_source(config::Environment::default().separator("__").source(Some(env))).unwrap();
-        let router = app::build_app(config).await.unwrap();
-        Some(Self { router, admin_url: base, db_name })
+        let router = app::build_app(config.clone()).await.unwrap();
+        Some(Self { router, config, admin_url: base, db_name })
     }
 
     /// A valid access token for a new member user.
@@ -59,6 +60,19 @@ impl TestApp {
     pub fn token_for(&self, user_id: Uuid, role: Role) -> String {
         let jwt = JwtHs256::new(&SecretString::from(JWT_SECRET)).unwrap();
         jwt.issue(user_id, role, Utc::now(), Duration::minutes(15)).unwrap()
+    }
+
+    /// Creates a stored admin (as the `create-admin` command does) and returns their token.
+    pub async fn admin_token(&self) -> String {
+        use app::modules::user::usecases::CreateAdminInput;
+        use app::shared::domain::Ctx;
+        let deps = app::startup::deps(self.config.clone()).await.unwrap();
+        let state = app::startup::build(&deps);
+        let email = format!("admin-{}@x.io", Uuid::now_v7().simple());
+        let input = CreateAdminInput { email, password: "long-enough".into() };
+        let admin = state.user.create_admin.execute(&Ctx::system(), input).await.unwrap();
+        deps.psql.close().await.unwrap();
+        self.token_for(admin.id.0, Role::Admin)
     }
 
     pub async fn call(&self, method: &str, uri: &str, token: Option<&str>, body: Option<Value>) -> (StatusCode, Value) {
