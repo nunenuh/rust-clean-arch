@@ -3,3 +3,4 @@
 pub mod health; // Basic
 pub mod project; // Standard
 pub mod todo; // Standard
+pub mod user; // Rich

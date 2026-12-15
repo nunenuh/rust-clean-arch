@@ -19,3 +19,11 @@ fn admin_and_system_are_admins_members_are_not() {
     let agent = Ctx::new(Actor::Agent { id: Uuid::now_v7(), role: Role::Member }, RequestId("r".into()));
     assert!(!agent.is_admin());
 }
+
+#[test]
+fn role_text_round_trips() {
+    for role in [Role::Member, Role::Admin] {
+        assert_eq!(Role::parse(role.as_str()), Some(role));
+    }
+    assert_eq!(Role::parse("root"), None);
+}

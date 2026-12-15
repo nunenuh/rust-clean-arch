@@ -53,6 +53,24 @@ pub enum Role {
     Admin,
 }
 
+impl Role {
+    /// The stable text form used in tokens and storage.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Member => "member",
+            Self::Admin => "admin",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "member" => Some(Self::Member),
+            "admin" => Some(Self::Admin),
+            _ => None,
+        }
+    }
+}
+
 /// Ties logs of one request together across layers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestId(pub String);

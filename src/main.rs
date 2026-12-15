@@ -1,4 +1,5 @@
 use anyhow::Context;
+use app::cli::ModuleCommand;
 use app::platform::{self, Config};
 use clap::{Parser, Subcommand};
 use migration::MigratorTrait;
@@ -17,6 +18,9 @@ enum Command {
     Serve,
     /// Apply pending database migrations.
     Migrate,
+    /// A module's own command, e.g. `app user create-admin --email a@b.io`.
+    #[command(flatten)]
+    Module(ModuleCommand),
 }
 
 #[tokio::main]
@@ -28,6 +32,7 @@ async fn main() -> anyhow::Result<()> {
     match cli.command {
         Command::Serve => serve(config).await,
         Command::Migrate => migrate(&config).await,
+        Command::Module(command) => run_module(config, command).await,
     }
 }
 
@@ -44,5 +49,12 @@ async fn migrate(config: &Config) -> anyhow::Result<()> {
     let db = app::dbase::psql::connect(config.psql_url.expose_secret()).await.context("connect to Postgres")?;
     migration::psql::Migrator::up(&db, None).await.context("run migrations")?;
     tracing::info!("migrations applied");
+    Ok(())
+}
+
+async fn run_module(config: Config, command: ModuleCommand) -> anyhow::Result<()> {
+    let deps = app::startup::deps(config).await?;
+    let output = app::cli::run(&app::startup::build(&deps), command).await?;
+    println!("{output}");
     Ok(())
 }

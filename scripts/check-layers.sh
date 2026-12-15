@@ -8,11 +8,11 @@ cd "$(dirname "$0")/.."
 fail=0
 report() { echo "layer rule broken: $1"; echo "$2"; fail=1; }
 
-# 1. Core must not import axum, sea-orm, http plumbing or DB models.
+# 1. Core must not import axum, sea-orm, clap, root plumbing (http, cli) or DB models.
 core_paths=$(ls -d src/modules/*/domain* src/modules/*/usecases* src/shared/domain 2>/dev/null || true)
 if [ -n "$core_paths" ]; then
-  hits=$(grep -rnE '\b(axum|sea_orm|tower|tower_http)::|crate::(http|dbase)\b' $core_paths | grep -v '/tests/' || true)
-  [ -n "$hits" ] && report "core (domain/usecases) must not import axum, sea-orm, http or dbase" "$hits"
+  hits=$(grep -rnE '\b(axum|sea_orm|tower|tower_http|clap)::|crate::(http|cli|dbase|startup)\b' $core_paths | grep -v '/tests/' || true)
+  [ -n "$hits" ] && report "core (domain/usecases) must not import axum, sea-orm, clap, http, cli, dbase or startup" "$hits"
 fi
 
 # 2. shared must not import modules or http.
@@ -31,9 +31,12 @@ hits=$(grep -rnE 'crate::modules::[a-z_]+::(repositories|services|apiv1)\b' src/
 done || true)
 [ -n "$hits" ] && report "a module may only use another module's public API" "$hits"
 
-# 6. apiv1 (an input) talks to usecases only: never repositories, services or DB models.
-hits=$(grep -rnE 'super::(super::)?(repositories|services)\b|crate::dbase\b|sea_orm::' src/modules/*/apiv1 --include=*.rs | grep -v '/tests/' || true)
-[ -n "$hits" ] && report "apiv1 must call usecases, not repositories, services or dbase" "$hits"
+# 6. Inputs (apiv1, cli, jobs, events) talk to usecases only: never repositories, services or DB models.
+input_paths=$(ls -d src/modules/*/apiv1 src/modules/*/cli src/modules/*/jobs src/modules/*/events 2>/dev/null || true)
+if [ -n "$input_paths" ]; then
+  hits=$(grep -rnE '(super::)+(repositories|services)\b|crate::modules::[a-z_]+::(repositories|services)\b|crate::dbase\b|sea_orm::' $input_paths --include=*.rs | grep -v '/tests/' || true)
+  [ -n "$hits" ] && report "inputs must call usecases, not repositories, services or dbase" "$hits"
+fi
 
 # 7. Outputs (repositories, services) never call usecases (except ADR 0006 adapters in services.rs
 #    calling another module's public usecase) and never know about HTTP.

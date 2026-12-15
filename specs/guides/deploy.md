@@ -1,7 +1,7 @@
 # Deploy
 
-One image runs every command of the binary: `serve` (HTTP) and `migrate`. Later inputs
-(`worker`, `cli`) reuse the same image with a different command.
+One image runs every command of the binary: `serve` (HTTP), `migrate`, and module commands
+such as `user create-admin`. Later inputs (`worker`) reuse the same image with a different command.
 
 ## The image (`Dockerfile`)
 
@@ -24,6 +24,18 @@ from the environment (`.env.example` lists every key). No secret is baked into t
 
 `make up` reads `JWT__SECRET` from `.env` or the shell. The app refuses to start without one of
 32+ random bytes: `JWT__SECRET=$(openssl rand -base64 48)`.
+
+## The first admin
+
+Admins are made from the terminal, never over HTTP. The password is read from stdin, so it
+doesn't show in `ps` or shell history:
+
+```sh
+printf '%s\n' "$ADMIN_PASSWORD" | docker compose -p rust-clean-arch --profile app run --rm -T app \
+  user create-admin --email admin@example.com
+```
+
+Locally: `printf '%s\n' "$ADMIN_PASSWORD" | cargo run -- user create-admin --email admin@example.com`.
 
 ## Rules
 

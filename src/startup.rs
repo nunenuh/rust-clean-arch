@@ -7,7 +7,7 @@ use axum::extract::FromRef;
 use secrecy::ExposeSecret;
 
 use crate::dbase;
-use crate::modules::{health, project, todo};
+use crate::modules::{health, project, todo, user};
 use crate::platform::Config;
 use crate::shared::Deps;
 use crate::shared::domain::TokenVerifier;
@@ -19,6 +19,7 @@ pub struct AppState {
     pub health: health::HealthState,
     pub project: project::ProjectState,
     pub todo: todo::TodoState,
+    pub user: user::UserState,
     pub token_verifier: Arc<dyn TokenVerifier>,
 }
 
@@ -39,6 +40,7 @@ pub fn build(deps: &Deps) -> AppState {
     AppState {
         health: health::build(deps),
         todo: todo::build(deps, &project),
+        user: user::build(deps),
         project,
         token_verifier: deps.token_verifier.clone(),
     }

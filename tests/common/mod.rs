@@ -52,8 +52,13 @@ impl TestApp {
 
     /// A valid access token for a new member user.
     pub fn token_for_new_user(&self) -> String {
+        self.token_for(Uuid::now_v7(), Role::Member)
+    }
+
+    /// A valid access token for a given user id and role.
+    pub fn token_for(&self, user_id: Uuid, role: Role) -> String {
         let jwt = JwtHs256::new(&SecretString::from(JWT_SECRET)).unwrap();
-        jwt.issue(Uuid::now_v7(), Role::Member, Utc::now(), Duration::minutes(15)).unwrap()
+        jwt.issue(user_id, role, Utc::now(), Duration::minutes(15)).unwrap()
     }
 
     pub async fn call(&self, method: &str, uri: &str, token: Option<&str>, body: Option<Value>) -> (StatusCode, Value) {

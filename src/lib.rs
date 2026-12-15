@@ -1,5 +1,6 @@
 //! rust-clean-arch: reference app for the rules in `specs/`.
 
+pub mod cli;
 pub mod dbase;
 pub mod http;
 pub mod modules;

@@ -14,6 +14,7 @@ Before writing or changing code:
 Copy the shape of the reference module for the tier you build:
 - Basic: `src/modules/health/`
 - Standard: `src/modules/project/`, `src/modules/todo/`
+- Rich: `src/modules/user/`
 
 `specs/README.md` lists what is not proven in code yet.
 

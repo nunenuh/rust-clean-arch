@@ -38,7 +38,15 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 utoipa = { version = "6", features = ["uuid", "chrono"] }
 uuid = { version = "1", features = ["v7", "serde"] }
 validator = { version = "0.21", features = ["derive"] }
+argon2 = "0.5"
+password-hash = { version = "0.5", features = ["getrandom"] }
 
 [dev-dependencies]
 http-body-util = "0.1"
 tower = { version = "0.5", features = ["util"] }
+
+# Argon2 is slow on purpose; unoptimised it is slow enough to drag every test that registers a user.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

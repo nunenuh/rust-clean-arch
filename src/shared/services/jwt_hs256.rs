@@ -42,12 +42,8 @@ impl JwtHs256 {
 
     /// Create an access token for a user.
     pub fn issue(&self, user_id: Uuid, role: Role, now: DateTime<Utc>, ttl: Duration) -> Result<String, AuthError> {
-        let claims = Claims {
-            sub: user_id,
-            role: role_to_str(role).to_owned(),
-            iat: now.timestamp(),
-            exp: (now + ttl).timestamp(),
-        };
+        let claims =
+            Claims { sub: user_id, role: role.as_str().to_owned(), iat: now.timestamp(), exp: (now + ttl).timestamp() };
         encode(&Header::new(Algorithm::HS256), &claims, &self.encoding).map_err(|_| AuthError::InvalidToken)
     }
 }
@@ -55,22 +51,7 @@ impl JwtHs256 {
 impl TokenVerifier for JwtHs256 {
     fn verify(&self, token: &str) -> Result<Actor, AuthError> {
         let data = decode::<Claims>(token, &self.decoding, &self.validation).map_err(|_| AuthError::InvalidToken)?;
-        let role = role_from_str(&data.claims.role).ok_or(AuthError::InvalidToken)?;
+        let role = Role::parse(&data.claims.role).ok_or(AuthError::InvalidToken)?;
         Ok(Actor::User { id: data.claims.sub, role })
-    }
-}
-
-fn role_to_str(role: Role) -> &'static str {
-    match role {
-        Role::Member => "member",
-        Role::Admin => "admin",
-    }
-}
-
-fn role_from_str(s: &str) -> Option<Role> {
-    match s {
-        "member" => Some(Role::Member),
-        "admin" => Some(Role::Admin),
-        _ => None,
     }
 }
