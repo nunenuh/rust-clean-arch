@@ -43,5 +43,15 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Delivers jobs and events from the outbox (ADR 0019). Same image, other command.
+  worker:
+    profiles: [app]
+    image: rust-clean-arch:local
+    command: ["worker"]
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   psql-data:

@@ -34,6 +34,13 @@ impl RefreshTokenRepository for MemoryRefreshTokenRepository {
         Ok(true)
     }
 
+    async fn delete_dead(&self, now: DateTime<Utc>, revoked_before: DateTime<Utc>) -> Result<u64, AuthError> {
+        let mut rows = self.rows.lock().unwrap();
+        let before = rows.len();
+        rows.retain(|_, t| t.expires_at > now && t.revoked_at.is_none_or(|at| at >= revoked_before));
+        Ok((before - rows.len()) as u64)
+    }
+
     async fn revoke_family(&self, family_id: Uuid, now: DateTime<Utc>) -> Result<(), AuthError> {
         for t in self.rows.lock().unwrap().values_mut() {
             if t.family_id == family_id && t.revoked_at.is_none() {

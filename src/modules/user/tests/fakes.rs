@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 
 use super::repositories::user_memory::MemoryUserRepository;
-use crate::modules::user::domain::{Password, PasswordHash, PasswordHasher, UserError};
+use crate::modules::user::domain::{Email, Mailer, Password, PasswordHash, PasswordHasher, UserError};
 use crate::modules::user::{UserState, build_with};
 use crate::shared::tests::fakes::FixedClock;
 
@@ -21,9 +21,37 @@ impl PasswordHasher for FakeHasher {
     }
 }
 
+/// Keeps every mail it is asked to send: (to, subject).
+#[derive(Default)]
+pub(crate) struct FakeMailer {
+    pub(crate) sent: std::sync::Mutex<Vec<(String, String)>>,
+}
+
+#[async_trait]
+impl Mailer for FakeMailer {
+    async fn send(&self, to: &Email, subject: &str, _body: &str) -> Result<(), UserError> {
+        self.sent.lock().unwrap().push((to.as_str().to_owned(), subject.to_owned()));
+        Ok(())
+    }
+}
+
+/// The module wired as in production, plus handles on its fakes.
+pub(crate) struct World {
+    pub(crate) state: UserState,
+    pub(crate) users: Arc<MemoryUserRepository>,
+    pub(crate) mailer: Arc<FakeMailer>,
+}
+
+pub(crate) fn world() -> World {
+    let users = Arc::new(MemoryUserRepository::default());
+    let mailer = Arc::new(FakeMailer::default());
+    let state = build_with(users.clone(), Arc::new(FakeHasher), mailer.clone(), Arc::new(FixedClock::at(2026, 1, 1)));
+    World { state, users, mailer }
+}
+
 /// The whole module, wired as in production but with in-memory storage.
 pub(crate) fn state() -> UserState {
-    build_with(Arc::new(MemoryUserRepository::default()), Arc::new(FakeHasher), Arc::new(FixedClock::at(2026, 1, 1)))
+    world().state
 }
 
 /// Creates a stored admin and returns a context for them.

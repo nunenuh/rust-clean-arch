@@ -16,7 +16,11 @@ pub(crate) struct MemoryProjectRepository {
 #[async_trait]
 impl ProjectRepository for MemoryProjectRepository {
     async fn insert(&self, p: &Project) -> Result<(), ProjectError> {
-        self.rows.lock().unwrap().insert(p.id, p.clone());
+        let mut rows = self.rows.lock().unwrap();
+        if rows.contains_key(&p.id) {
+            return Err(ProjectError::AlreadyExists);
+        }
+        rows.insert(p.id, p.clone());
         Ok(())
     }
 

@@ -157,3 +157,31 @@ impl Logout {
         self.tokens.revoke_family(token.family_id, self.clock.now()).await
     }
 }
+
+// ---------- purge (daily job) ----------
+
+/// Deletes refresh tokens that can never be used again. Runs daily from the worker; safe to run twice.
+pub struct PurgeDeadTokens {
+    tokens: Arc<dyn RefreshTokenRepository>,
+    clock: Arc<dyn Clock>,
+}
+
+impl PurgeDeadTokens {
+    /// Revoked tokens are kept a day, so a replay right after logout is still logged as reuse.
+    const KEEP_REVOKED_HOURS: i64 = 24;
+
+    pub fn new(tokens: Arc<dyn RefreshTokenRepository>, clock: Arc<dyn Clock>) -> Self {
+        Self { tokens, clock }
+    }
+
+    #[tracing::instrument(skip(self), fields(request_id = %ctx.request_id))]
+    pub async fn execute(&self, ctx: &Ctx) -> Result<u64, AuthError> {
+        if !ctx.is_admin() {
+            return Err(AuthError::InvalidToken); // only the app (System) purges
+        }
+        let now = self.clock.now();
+        let deleted = self.tokens.delete_dead(now, now - chrono::Duration::hours(Self::KEEP_REVOKED_HOURS)).await?;
+        tracing::info!(deleted, "purged dead refresh tokens");
+        Ok(deleted)
+    }
+}

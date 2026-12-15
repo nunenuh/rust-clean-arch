@@ -144,6 +144,9 @@ pub trait RefreshTokenRepository: Send + Sync {
     /// Revoke every unrevoked token of a family (logout, or reuse detected), including one a
     /// concurrent `rotate` commits while this runs.
     async fn revoke_family(&self, family_id: Uuid, now: DateTime<Utc>) -> Result<(), AuthError>;
+    /// Delete tokens that can never be used again: expired, or revoked before `revoked_before`.
+    /// Spent but unexpired tokens stay: they are how a replay is recognised. Returns how many went.
+    async fn delete_dead(&self, now: DateTime<Utc>, revoked_before: DateTime<Utc>) -> Result<u64, AuthError>;
 }
 
 /// Signs short-lived access tokens.

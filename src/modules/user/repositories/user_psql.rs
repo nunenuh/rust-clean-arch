@@ -1,12 +1,13 @@
 use async_trait::async_trait;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::NotSet, ColumnTrait, DatabaseConnection, DbErr, EntityTrait, PaginatorTrait,
-    QueryFilter, QueryOrder, QuerySelect, Set, SqlErr,
+    QueryFilter, QueryOrder, QuerySelect, Set, SqlErr, TransactionTrait,
 };
 
 use crate::dbase::psql::models::user;
-use crate::modules::user::domain::{Email, PasswordHash, User, UserError, UserId, UserRepository};
+use crate::modules::user::domain::{Email, PasswordHash, User, UserError, UserId, UserMessage, UserRepository};
 use crate::shared::domain::{Page, PageRequest, Role};
+use crate::shared::repositories::{Message, add_messages};
 
 pub struct PsqlUserRepository {
     db: DatabaseConnection,
@@ -20,12 +21,16 @@ impl PsqlUserRepository {
 
 #[async_trait]
 impl UserRepository for PsqlUserRepository {
-    async fn insert(&self, u: &User) -> Result<(), UserError> {
-        to_active(u).insert(&self.db).await.map_err(|e| match e.sql_err() {
+    async fn insert(&self, u: &User, messages: &[UserMessage]) -> Result<(), UserError> {
+        // ADR 0008 Transactions + ADR 0019: the user and its messages are saved together.
+        let txn = self.db.begin().await.map_err(db_err)?;
+        to_active(u).insert(&txn).await.map_err(|e| match e.sql_err() {
             Some(SqlErr::UniqueConstraintViolation(_)) => UserError::EmailTaken,
             _ => db_err(e),
         })?;
-        Ok(())
+        let messages: Vec<Message> = messages.iter().map(to_message).collect();
+        add_messages(&txn, &messages, u.created_at).await.map_err(db_err)?;
+        txn.commit().await.map_err(db_err)
     }
 
     async fn get(&self, id: UserId) -> Result<Option<User>, UserError> {
@@ -107,6 +112,18 @@ fn to_active(u: &User) -> user::ActiveModel {
         created_at: Set(u.created_at),
         updated_at: Set(u.updated_at),
         version: Set(u.version),
+    }
+}
+
+/// The outbox contract documented on `UserMessage`.
+fn to_message(m: &UserMessage) -> Message {
+    match m {
+        UserMessage::Registered { user_id } => {
+            Message::event("user.registered", serde_json::json!({ "user_id": user_id.0 }))
+        }
+        UserMessage::SendWelcomeEmail { user_id } => {
+            Message::job("user.send_welcome_email", serde_json::json!({ "user_id": user_id.0 }))
+        }
     }
 }
 

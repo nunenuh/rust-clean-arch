@@ -11,6 +11,7 @@ use crate::shared::domain::Clock;
 
 pub mod apiv1;
 pub mod domain;
+pub mod jobs;
 mod repositories;
 mod services;
 pub mod usecases;
@@ -20,6 +21,7 @@ pub struct AuthState {
     pub login: Arc<usecases::Login>,
     pub refresh: Arc<usecases::Refresh>,
     pub logout: Arc<usecases::Logout>,
+    pub purge: Arc<usecases::PurgeDeadTokens>,
 }
 
 pub fn build(deps: &Deps, user: &UserState) -> AuthState {
@@ -62,7 +64,8 @@ pub(crate) fn build_with(out: Outputs, clock: Arc<dyn Clock>, rules: domain::Ses
             rules,
         )),
         refresh: Arc::new(Refresh::new(users, tokens.clone(), access, secrets.clone(), clock.clone(), rules)),
-        logout: Arc::new(Logout::new(tokens, secrets, clock)),
+        logout: Arc::new(Logout::new(tokens.clone(), secrets, clock.clone())),
+        purge: Arc::new(PurgeDeadTokens::new(tokens, clock)),
     }
 }
 

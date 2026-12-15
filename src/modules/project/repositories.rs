@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::NotSet, ColumnTrait, DatabaseConnection, DbErr, EntityTrait, PaginatorTrait,
-    QueryFilter, QueryOrder, QuerySelect, Set,
+    QueryFilter, QueryOrder, QuerySelect, Set, SqlErr,
 };
 use uuid::Uuid;
 
@@ -22,7 +22,10 @@ impl PsqlProjectRepository {
 #[async_trait]
 impl ProjectRepository for PsqlProjectRepository {
     async fn insert(&self, p: &Project) -> Result<(), ProjectError> {
-        to_active(p).insert(&self.db).await.map_err(db_err)?;
+        to_active(p).insert(&self.db).await.map_err(|e| match e.sql_err() {
+            Some(SqlErr::UniqueConstraintViolation(_)) => ProjectError::AlreadyExists,
+            _ => db_err(e),
+        })?;
         Ok(())
     }
 

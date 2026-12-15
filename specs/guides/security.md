@@ -24,5 +24,4 @@ For every handler and usecase:
 | Login is limited per client network only, not per account: a botnet can try one account slowly from many IPs | a per-account limit needs care not to let attackers lock users out | before production: add a per-email limit with a short window |
 | Two refreshes of one token at once (double submit) count as reuse and end the session | safer than allowing a grace window for replays | clients refresh from one place |
 | The first login with an unknown email after start-up also builds the decoy hash (slower once) | one request per process | — |
-| Spent and expired refresh tokens stay in the table | a purge job comes with the worker | the worker lands |
 | Someone can register the email meant for the first admin | create the first admin before the app is reachable (`guides/deploy.md`) | — |

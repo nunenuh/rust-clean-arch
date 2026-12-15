@@ -7,6 +7,7 @@ pub mod modules;
 pub mod platform;
 pub mod shared;
 pub mod startup;
+pub mod worker;
 
 use axum::Router;
 

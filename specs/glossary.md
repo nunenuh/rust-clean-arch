@@ -19,6 +19,9 @@
 | **Schema** | Request/response struct of an HTTP input. Lives in `apiv1/schemas`. A DTO for HTTP. |
 | **DTO** | General term for a struct that only carries data across a boundary. In this repo HTTP DTOs are called *schemas*. |
 | **DB model** | SeaORM table type (`user::Model`, `ActiveModel`). SeaORM calls it an "entity"; we don't. Lives in `src/dbase/<db>/models/`. Only repositories use it. |
+| **Outbox** | The `jobs` table. A module saves jobs and events there in the same transaction as its writes; `app worker` delivers them later (ADR 0019 Events and jobs through a Postgres outbox). |
+| **Job** | A message for exactly one handler, named `<module>.<verb_noun>` (`user.send_welcome_email`). |
+| **Event** | A fact any module may react to, named `<module>.<past_tense>` (`user.registered`). The payload is the public contract. |
 | **Actor** | Who is calling: `User`, `Agent`, `System` or `Anonymous` (`src/shared/domain/ctx.rs`). |
 | **Role** | App-wide role (`Member`, `Admin`) in `shared/domain`, because every module's policies read it. |
 | **TokenVerifier** | Shared trait that turns an access token into an `Actor`. Implemented by `shared/services/jwt_hs256.rs`. |

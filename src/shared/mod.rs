@@ -2,6 +2,7 @@
 
 pub mod deps;
 pub mod domain;
+pub mod repositories;
 pub mod services;
 
 pub use deps::Deps;

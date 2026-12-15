@@ -32,3 +32,16 @@ async fn rejects_bad_email_and_short_password() {
     assert_eq!(s.register.execute(&anon(), input("nope", "long-enough")).await.unwrap_err(), UserError::InvalidEmail);
     assert_eq!(s.register.execute(&anon(), input("a@x.io", "short")).await.unwrap_err(), UserError::InvalidPassword);
 }
+
+#[tokio::test]
+async fn saves_the_registered_event_and_welcome_job_with_the_user() {
+    use crate::modules::user::domain::UserMessage;
+    use crate::modules::user::tests::fakes::world;
+
+    let w = world();
+    let user = w.state.register.execute(&anon(), input("ann@x.io", "long-enough")).await.unwrap();
+    assert_eq!(
+        *w.users.messages.lock().unwrap(),
+        [UserMessage::Registered { user_id: user.id }, UserMessage::SendWelcomeEmail { user_id: user.id },]
+    );
+}

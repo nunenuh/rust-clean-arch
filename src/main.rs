@@ -18,6 +18,8 @@ enum Command {
     Serve,
     /// Apply pending database migrations.
     Migrate,
+    /// Deliver jobs and events from the outbox (ADR 0019 Events and jobs through a Postgres outbox).
+    Worker,
     /// A module's own command, e.g. `app user create-admin --email a@b.io`.
     #[command(flatten)]
     Module(ModuleCommand),
@@ -32,6 +34,7 @@ async fn main() -> anyhow::Result<()> {
     match cli.command {
         Command::Serve => serve(config).await,
         Command::Migrate => migrate(&config).await,
+        Command::Worker => worker(config).await,
         Command::Module(command) => run_module(config, command).await,
     }
 }
@@ -59,5 +62,17 @@ async fn run_module(config: Config, command: ModuleCommand) -> anyhow::Result<()
     let deps = app::startup::deps(config).await?;
     let output = app::cli::run(&app::startup::build(&deps), command).await?;
     println!("{output}");
+    Ok(())
+}
+
+async fn worker(config: Config) -> anyhow::Result<()> {
+    let (poll, batch) = (std::time::Duration::from_millis(config.worker.poll_ms), config.worker.batch);
+    let deps = app::startup::deps(config).await?;
+    let state = app::startup::build(&deps);
+    let queue = std::sync::Arc::new(app::worker::PsqlQueue::new(deps.psql.clone()));
+    let worker = app::worker::Worker::new(queue, app::worker::registry(&state), deps.clock.clone(), batch);
+    tracing::info!("worker started");
+    worker.run(poll, platform::shutdown::signal()).await;
+    tracing::info!("worker stopped");
     Ok(())
 }

@@ -3,23 +3,26 @@ use std::sync::Mutex;
 
 use async_trait::async_trait;
 
-use crate::modules::user::domain::{Email, User, UserError, UserId, UserRepository};
+use crate::modules::user::domain::{Email, User, UserError, UserId, UserMessage, UserRepository};
 use crate::shared::domain::{Page, PageRequest};
 
 /// In-memory repository, tests only (ADR 0017 In-memory repositories are for tests only).
 #[derive(Default)]
 pub(crate) struct MemoryUserRepository {
     rows: Mutex<HashMap<UserId, User>>,
+    /// The outbox: messages saved with each insert, oldest first.
+    pub(crate) messages: Mutex<Vec<UserMessage>>,
 }
 
 #[async_trait]
 impl UserRepository for MemoryUserRepository {
-    async fn insert(&self, u: &User) -> Result<(), UserError> {
+    async fn insert(&self, u: &User, messages: &[UserMessage]) -> Result<(), UserError> {
         let mut rows = self.rows.lock().unwrap();
         if rows.values().any(|r| r.email == u.email) {
             return Err(UserError::EmailTaken);
         }
         rows.insert(u.id, u.clone());
+        self.messages.lock().unwrap().extend_from_slice(messages);
         Ok(())
     }
 

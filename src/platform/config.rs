@@ -14,6 +14,39 @@ pub struct Config {
     pub log: LogConfig,
     #[serde(default)]
     pub rate_limit: RateLimitConfig,
+    #[serde(default)]
+    pub mail: MailConfig,
+    #[serde(default)]
+    pub worker: WorkerConfig,
+}
+
+/// Without `smtp_url`, mail is written to the log instead of sent.
+#[derive(Debug, Clone, Deserialize)]
+pub struct MailConfig {
+    pub smtp_url: Option<SecretString>,
+    #[serde(default = "default_mail_from")]
+    pub from: String,
+}
+
+impl Default for MailConfig {
+    fn default() -> Self {
+        Self { smtp_url: None, from: default_mail_from() }
+    }
+}
+
+/// `app worker`: how often it polls the outbox and how many messages it claims at once.
+#[derive(Debug, Clone, Deserialize)]
+pub struct WorkerConfig {
+    #[serde(default = "default_poll_ms")]
+    pub poll_ms: u64,
+    #[serde(default = "default_batch")]
+    pub batch: u64,
+}
+
+impl Default for WorkerConfig {
+    fn default() -> Self {
+        Self { poll_ms: default_poll_ms(), batch: default_batch() }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -80,6 +113,15 @@ fn default_refresh_ttl() -> i64 {
 }
 fn default_session_max() -> i64 {
     90
+}
+fn default_mail_from() -> String {
+    "no-reply@example.com".into()
+}
+fn default_poll_ms() -> u64 {
+    1000
+}
+fn default_batch() -> u64 {
+    10
 }
 fn default_burst() -> u32 {
     10
