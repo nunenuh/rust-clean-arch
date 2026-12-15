@@ -2,6 +2,7 @@ use sea_orm_migration::prelude::*;
 
 mod m20261215_000001_create_projects;
 mod m20261215_000002_create_todos;
+mod m20261215_000003_create_users;
 
 /// Migrations for the Postgres database (`PSQL_URL`).
 pub struct Migrator;
@@ -9,6 +10,10 @@ pub struct Migrator;
 #[async_trait::async_trait]
 impl MigratorTrait for Migrator {
     fn migrations() -> Vec<Box<dyn MigrationTrait>> {
-        vec![Box::new(m20261215_000001_create_projects::Migration), Box::new(m20261215_000002_create_todos::Migration)]
+        vec![
+            Box::new(m20261215_000001_create_projects::Migration),
+            Box::new(m20261215_000002_create_todos::Migration),
+            Box::new(m20261215_000003_create_users::Migration),
+        ]
     }
 }

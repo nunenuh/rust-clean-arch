@@ -1,0 +1,11 @@
+//! One file per user action (Rich tier). Shared parts of flows live in `steps/`.
+
+pub mod admin;
+mod create_admin;
+mod get_me;
+mod register;
+mod steps;
+
+pub use create_admin::{CreateAdmin, CreateAdminInput};
+pub use get_me::GetMe;
+pub use register::{RegisterInput, RegisterUser};

@@ -16,6 +16,7 @@ rust-clean-arch/
     ├── shared/            # module-shaped, used by 2+ modules
     ├── modules/           # features
     ├── http/              # HTTP plumbing for modules' apiv1/
+    ├── cli/               # terminal plumbing: collects modules' cli/ (`app user create-admin`)
     └── tests/             # unit tests for main.rs, lib.rs, startup.rs
 ```
 
@@ -31,6 +32,7 @@ Kept flat on purpose: no `infra/` folder. Modules' repositories and services are
 | `shared/` | things 2+ modules need | module layout without usecases or inputs; never imports `modules/` |
 | `modules/` | features | `architecture/module-layout.md`, `architecture/tiers.md` |
 | `http/` | router, error, response envelope, extractors, middleware, openapi | used only by modules' HTTP inputs; never by core |
+| `cli/` | `ModuleCommand`: one clap subcommand per module with a `cli/` input | plumbing only; never by core |
 | `tests/` | unit tests | every folder above also has its own `tests/` (`guides/testing.md`) |
 
 ## shared/

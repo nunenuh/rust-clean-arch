@@ -46,14 +46,16 @@ These are rules, not feature descriptions.
 |---|---|---|
 | Basic | `src/modules/health/` | smallest full module: domain, usecase, repository, apiv1, tests |
 | Standard | `src/modules/project/` | CRUD, value object, policy, pagination, contract tests on memory + Postgres |
-| Standard | `src/modules/todo/` | entity rules (start/stop/done), shared step, calling another module (ADR 0006) |
+| Standard | `src/modules/todo/` | entity rules (start/stop/done), shared step, calling another module (ADR 0006 Calls between modules) |
+| Rich | `src/modules/user/` | every part a folder, `usecases/steps/` and `usecases/admin/`, policies, Argon2 hashing service, `cli/` input (`app user create-admin`) |
 
 ## Not proven in code yet
 
 These rules are written but have no reference code. Build them with care and update the specs:
-- Rich tier (`user`, `auth`): `usecases/` folder, `steps/`, jobs, cli, events
-- events, outbox, job queue, `worker` command
-- mailer, password hashing, refresh tokens, rate limiting
+- `auth` module: login, refresh tokens, logout
+- rate limiting
+- events, outbox, job queue, `worker` command, module `jobs/` and `events/` inputs
+- mailer
 - module templates (`make new-module`)
 
 ## Known gaps in the reference code
@@ -65,6 +67,7 @@ Small, deliberate shortcuts. Fix them before production use:
 - a client-sent `x-request-id` is used as-is (not length-checked)
 - `#[instrument]` on usecases records `request_id` but not the actor
 - a test that panics leaves its temporary Postgres database behind
+- `specs/guides/security.md` "Accepted risks": register reveals taken emails, admin demotion race
 
 ## Open decisions
 

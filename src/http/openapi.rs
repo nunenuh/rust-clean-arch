@@ -1,6 +1,6 @@
 use utoipa::OpenApi;
 
-use crate::modules::{health, project, todo};
+use crate::modules::{health, project, todo, user};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -26,5 +26,6 @@ pub fn spec() -> utoipa::openapi::OpenApi {
     doc.merge(health::apiv1::ApiDoc::openapi());
     doc.merge(project::apiv1::ApiDoc::openapi());
     doc.merge(todo::apiv1::ApiDoc::openapi());
+    doc.merge(user::apiv1::ApiDoc::openapi());
     doc
 }
