@@ -51,5 +51,9 @@ Locally: `printf '%s\n' "$ADMIN_PASSWORD" | cargo run -- user create-admin --ema
 | The container listens on `0.0.0.0`; only the host port mapping decides who can reach it | compose binds to `127.0.0.1` locally |
 | CI builds the image on every PR (`.github/workflows/ci.yml`) | a broken Dockerfile fails before merge |
 
+Rate limiting keys on the TCP peer IP. Behind a load balancer every client shares its IP, so
+either limit at the load balancer or switch `http/middleware/rate_limit.rs` to a forwarded-header
+key extractor, and only if the proxy overwrites that header (clients can forge it otherwise).
+
 Health check: `GET /health` (200 when the database answers). The runtime image has no shell
 or curl, so the orchestrator (load balancer, Kubernetes probe) calls it over HTTP.

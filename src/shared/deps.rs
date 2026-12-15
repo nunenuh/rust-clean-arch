@@ -4,6 +4,7 @@ use sea_orm::DatabaseConnection;
 
 use crate::platform::Config;
 use crate::shared::domain::{Clock, TokenVerifier};
+use crate::shared::services::JwtHs256;
 
 /// What startup gives every module's `build()`.
 ///
@@ -14,4 +15,6 @@ pub struct Deps {
     pub psql: DatabaseConnection,
     pub clock: Arc<dyn Clock>,
     pub token_verifier: Arc<dyn TokenVerifier>,
+    /// The same signer as `token_verifier`. Only `auth` issues tokens with it.
+    pub access_tokens: Arc<JwtHs256>,
 }

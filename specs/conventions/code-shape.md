@@ -45,10 +45,13 @@ pub struct Deps {
     pub psql: DatabaseConnection,
     pub clock: Arc<dyn Clock>,
     pub token_verifier: Arc<dyn TokenVerifier>,
+    pub access_tokens: Arc<JwtHs256>,   // same key; only `auth` issues with it
 }
 ```
 
-Add a field only when a second module needs it (e.g. a mailer when `user` and `auth` both send email).
+Add a field only when a second module needs it (e.g. a mailer when `user` and `auth` both send email),
+or when it is the same resource as a field already there (`access_tokens` is the key behind `token_verifier`;
+building a second copy in `auth` would duplicate the secret check).
 
 ## build and build_with
 

@@ -12,6 +12,16 @@ mod errors;
 mod handlers;
 pub mod schemas;
 
+/// Routes anyone may call. Separate so `http/router.rs` can rate-limit them.
+pub fn public_router<S>() -> Router<S>
+where
+    UserState: FromRef<S>,
+    S: Clone + Send + Sync + 'static,
+{
+    Router::new().route("/register", post(handlers::public::register))
+}
+
+/// Routes that need an access token.
 pub fn router<S>() -> Router<S>
 where
     UserState: FromRef<S>,
@@ -19,7 +29,6 @@ where
     S: Clone + Send + Sync + 'static,
 {
     Router::new()
-        .route("/register", post(handlers::public::register))
         .route("/me", get(handlers::me::get_me))
         .route("/", get(handlers::admin::list))
         .route("/{id}/role", patch(handlers::admin::change_role))

@@ -14,8 +14,9 @@ use crate::platform::Config;
 
 /// Build the whole HTTP app. Used by `main.rs` and by integration tests.
 pub async fn build_app(config: Config) -> anyhow::Result<Router> {
+    let rate_limit = config.rate_limit.clone();
     let deps = startup::deps(config).await?;
-    Ok(http::router::build(startup::build(&deps)))
+    Ok(http::router::build(startup::build(&deps), &rate_limit))
 }
 
 /// Unit tests
